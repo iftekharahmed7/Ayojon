@@ -1,0 +1,5 @@
+<div class="mb-3"><label class="form-label">Full name</label><input class="form-control" name="name" minlength="2" maxlength="120" required placeholder="Guest's full name" value="{{ guest.name if guest is defined else '' }}"></div>
+<div class="mb-3"><label class="form-label">Phone number</label><input class="form-control" name="phone" required inputmode="tel" placeholder="01712345678" value="{{ guest.phone if guest is defined else '' }}"></div>
+<div><label class="form-label">Group</label><select class="form-select" name="group" required>
+{% for group in groups %}<option value="{{ group }}" {% if guest is defined and guest.group == group %}selected{% endif %}>{{ group }}</option>{% endfor %}
+</select></div>
