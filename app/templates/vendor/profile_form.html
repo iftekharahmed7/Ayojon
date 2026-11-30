@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Edit business profile{% endblock %}
+{% block content %}
+<h1>Edit business profile</h1>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("business_name", "Business name", form, errors, required=true, maxlength=150) }}
+  {{ f.select("category_id", "Service category", category_options, form, errors, required=true) }}
+  {{ f.select("city", "City", CITY_OPTIONS, form, errors, required=true) }}
+  {{ f.input("contact_phone", "Business phone number", form, errors, type="tel", required=true, maxlength=20) }}
+  {{ f.input("contact_email", "Business email (optional)", form, errors, type="email", maxlength=255) }}
+  {{ f.textarea("description", "Description", form, errors, rows=6, maxlength=2000,
+                help="What you offer, your experience and the areas you cover.") }}
+  <div class="mb-3">
+    <div class="form-label">Licence / registration number</div>
+    <div>{{ profile.license_number }} <span class="text-secondary">(verified, cannot be changed here)</span></div>
+  </div>
+  <button class="btn" type="submit">Save changes</button>
+  <a class="ms-3" href="{{ url_for('vendor.dashboard') }}">Cancel</a>
+</form>
+{% endblock %}

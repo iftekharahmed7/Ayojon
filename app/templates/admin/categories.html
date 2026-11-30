@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Service categories{% endblock %}
+{% block content %}
+<h1>Service categories</h1>
+<p class="text-secondary">Vendors choose one of these when they register. Switch a category off to hide it from new sign-ups and from the vendor list filter.</p>
+
+<form class="row g-2 align-items-end mb-4" method="post" action="{{ url_for('admin.category_add') }}">
+  {{ f.csrf() }}
+  <div class="col-sm-6 col-lg-4">
+    <label class="form-label" for="new-name">New category</label>
+    <input class="form-control" type="text" id="new-name" name="name" maxlength="80" required>
+  </div>
+  <div class="col-sm-3"><button class="btn" type="submit">Add category</button></div>
+</form>
+
+<div class="table-box table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Name</th><th scope="col">Vendors</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for category, vendor_count in rows %}
+        <tr>
+          <td>
+            <form class="d-flex gap-2" method="post" action="{{ url_for('admin.category_rename', category_id=category.id) }}">
+              {{ f.csrf() }}
+              <input class="form-control form-control-sm" type="text" name="name" value="{{ category.name }}" maxlength="80" required
+                     aria-label="Name of category {{ category.name }}">
+              <button class="btn btn-sm" type="submit">Rename</button>
+            </form>
+          </td>
+          <td>{{ vendor_count }}</td>
+          <td><span class="tag {{ 'tag-approved' if category.active else 'tag-off' }}">{{ "On" if category.active else "Off" }}</span></td>
+          <td class="text-end">
+            {{ f.post_button(url_for('admin.category_toggle', category_id=category.id), "Switch off" if category.active else "Switch on", css="btn btn-sm") }}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

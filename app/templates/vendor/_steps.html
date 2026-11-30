@@ -1,0 +1,9 @@
+{# Vendor registration progress. Needs: step (1, 2 or 3) #}
+<ol class="steps mb-4" aria-label="Vendor registration steps">
+  {% for number, label in [(1, "Account"), (2, "Business details"), (3, "Verification")] %}
+    <li class="{% if number == step %}current{% elif number < step %}done{% endif %}"
+        {% if number == step %}aria-current="step"{% endif %}>
+      Step {{ number }} of 3: {{ label }}{% if number < step %} (done){% endif %}
+    </li>
+  {% endfor %}
+</ol>

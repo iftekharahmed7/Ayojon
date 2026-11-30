@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Verification{% endblock %}
+{% block content %}
+<h1>Verification</h1>
+{% set step = 3 %}
+{% include "vendor/_steps.html" %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <form method="post" novalidate>
+      {{ f.csrf() }}
+      {{ f.input("license_number", "Trade licence or business registration number", form, errors, required=true, maxlength=60,
+                 help="Our team uses this number to verify your business. It is not shown to couples.") }}
+      {{ f.checkbox("confirm", "I confirm that the details on this page are correct.", {}, errors) }}
+      <button class="btn" type="submit">Submit for review</button>
+      <a class="ms-3" href="{{ url_for('vendor.apply_business') }}">Back to business details</a>
+    </form>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Review your details</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Business name</dt><dd class="col-sm-7">{{ profile.business_name }}</dd>
+          <dt class="col-sm-5">Category</dt><dd class="col-sm-7">{{ profile.category.name }}</dd>
+          <dt class="col-sm-5">City</dt><dd class="col-sm-7">{{ profile.city }}</dd>
+          <dt class="col-sm-5">Business phone</dt><dd class="col-sm-7">{{ profile.contact_phone }}</dd>
+          <dt class="col-sm-5">Account</dt><dd class="col-sm-7">{{ current_user.name }}<br>{{ current_user.email }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

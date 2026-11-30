@@ -1,0 +1,67 @@
+{# Add-guest form + search/filter + list. HTMX redraws this whole panel after a guest is added.
+   Needs everything from _guest_context() in couple/guests.py #}
+<div class="card mb-4">
+  <div class="card-header">Add a guest</div>
+  <div class="card-body">
+    <form class="row g-2 align-items-start" method="post" action="{{ url_for('couple.guest_add') }}"
+          hx-post="{{ url_for('couple.guest_add') }}" hx-target="#guest-panel" hx-include="#guest-filters">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4">
+        <label class="form-label" for="guest-name">Name <span class="req" aria-hidden="true">*</span></label>
+        <input class="form-control{% if errors.get('name') %} is-invalid{% endif %}" type="text" id="guest-name" name="name"
+               value="{{ form.get('name', '') }}" maxlength="120" required {% if focus_name %}autofocus{% endif %}
+               {% if errors.get('name') %}aria-invalid="true" aria-describedby="guest-name-error"{% endif %}>
+        {% if errors.get('name') %}<div class="invalid-feedback d-block" id="guest-name-error">{{ errors.name }}</div>{% endif %}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="guest-phone">Phone (optional)</label>
+        <input class="form-control{% if errors.get('phone') %} is-invalid{% endif %}" type="tel" id="guest-phone" name="phone"
+               value="{{ form.get('phone', '') }}" maxlength="20"
+               {% if errors.get('phone') %}aria-invalid="true" aria-describedby="guest-phone-error"{% endif %}>
+        {% if errors.get('phone') %}<div class="invalid-feedback d-block" id="guest-phone-error">{{ errors.phone }}</div>{% endif %}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="guest-group">Group <span class="req" aria-hidden="true">*</span></label>
+        <select class="form-select{% if errors.get('guest_group') %} is-invalid{% endif %}" id="guest-group" name="guest_group" required
+                {% if errors.get('guest_group') %}aria-invalid="true" aria-describedby="guest-group-error"{% endif %}>
+          <option value="">Choose...</option>
+          {% for value, label in GUEST_GROUPS %}
+            <option value="{{ value }}"{% if form.get('guest_group') == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('guest_group') %}<div class="invalid-feedback d-block" id="guest-group-error">{{ errors.guest_group }}</div>{% endif %}
+      </div>
+      <div class="col-md-2">
+        <div class="form-label d-none d-md-block" aria-hidden="true">&nbsp;</div>
+        <button class="btn w-100" type="submit">Add guest</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# Typing in the search box or changing the group redraws only #guest-list. #}
+<form class="row g-2 align-items-end mb-3" id="guest-filters" method="get" action="{{ url_for('couple.guests') }}"
+      hx-get="{{ url_for('couple.guests') }}" hx-target="#guest-list"
+      hx-trigger="input delay:300ms from:#q, change from:#group, submit">
+  <div class="col-md-5">
+    <label class="form-label" for="q">Search by name or phone</label>
+    <input class="form-control" type="search" id="q" name="q" value="{{ q }}" maxlength="80">
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="group">Show group</label>
+    <select class="form-select" id="group" name="group">
+      <option value="">All groups</option>
+      {% for value, label in GUEST_GROUPS %}
+        <option value="{{ value }}"{% if group == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <button class="btn" type="submit">Search</button>
+    <span class="htmx-indicator ms-2" aria-hidden="true">...</span>
+  </div>
+</form>
+
+<div id="guest-list">
+  {% include "couple/_guest_list.html" %}
+</div>

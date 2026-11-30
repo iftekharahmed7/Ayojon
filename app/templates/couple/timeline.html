@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Wedding timeline{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Wedding timeline</h1>
+    <div class="text-secondary">Every function in date order. Wedding day: {{ project.wedding_date|datefmt(weekday=true) }}.</div>
+  </div>
+  <a class="btn no-print" href="{{ url_for('couple.ceremony_new') }}">+ Add a function</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if ceremonies %}
+      {% set editable = true %}
+      {% include "_timeline_days.html" %}
+    {% else %}
+      <div class="card">
+        <div class="card-header">Start with the standard functions</div>
+        <div class="card-body">
+          <p>Add gaye holud, the main ceremony and the reception (bou bhaat) in one step.
+             Dates are placed around your wedding day and you can change everything afterwards.</p>
+          {{ f.post_button(url_for('couple.ceremony_add_core'), "Add the standard functions", css="btn") }}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4 no-print">
+    <div class="card mb-4">
+      <div class="card-header">Add from a template</div>
+      <div class="card-body">
+        {% for template in templates %}
+          <div class="{% if not loop.last %}border-bottom border-2 pb-2 mb-2{% endif %}">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <strong>{{ template.name }}</strong>
+                {% if template.name in used_names %}<span class="tag tag-approved">Added</span>{% endif %}
+                {% if template.description %}<div class="text-secondary small">{{ template.description }}</div>{% endif %}
+              </div>
+              {{ f.post_button(url_for('couple.ceremony_from_template', template_id=template.id), "Add", css="btn btn-sm") }}
+            </div>
+          </div>
+        {% else %}
+          <p class="mb-0">No templates available.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Share with both families</div>
+      <div class="card-body">
+        {% if share_url %}
+          <label class="form-label" for="share-link">View-only link</label>
+          <input class="form-control mb-2" type="text" id="share-link" value="{{ share_url }}" readonly>
+          <button class="btn btn-sm mb-3" type="button" data-copy="#share-link">Copy link</button>
+          <p class="small text-secondary">Anyone with this link can see the schedule without logging in. They cannot change it.</p>
+          {{ f.post_button(url_for('couple.timeline_share'), "Make a new link",
+                           confirm="Make a new link? The old link will stop working.", css="btn btn-sm") }}
+          {{ f.post_button(url_for('couple.timeline_unshare'), "Switch off",
+                           confirm="Switch off the family link?", css="btn btn-sm btn-danger-box") }}
+        {% else %}
+          <p>Create a view-only link so family members can see the schedule without an account.</p>
+          {{ f.post_button(url_for('couple.timeline_share'), "Create family link", css="btn btn-sm") }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

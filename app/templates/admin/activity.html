@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1>Platform activity</h1>
+<p class="text-secondary">Sign-ups, vendor applications, admin decisions and settings changes. Newest first.</p>
+
+{% if logs.items %}
+  <div class="table-box table-responsive">
+    <table class="table">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+        {% for log in logs.items %}
+          <tr>
+            <td class="text-nowrap">{{ log.created_at|datetimefmt }}</td>
+            <td>{{ log.user.name if log.user else "-" }}</td>
+            <td>{{ log.action }}</td>
+            <td>{{ log.detail }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex justify-content-between mt-3">
+    <div>{% if logs.has_prev %}<a class="btn btn-sm" href="{{ url_for('admin.activity', page=logs.prev_num) }}">&lt; Newer</a>{% endif %}</div>
+    <div>Page {{ logs.page }} of {{ logs.pages }}</div>
+    <div>{% if logs.has_next %}<a class="btn btn-sm" href="{{ url_for('admin.activity', page=logs.next_num) }}">Older &gt;</a>{% endif %}</div>
+  </div>
+{% else %}
+  <div class="alert alert-info">No activity yet.</div>
+{% endif %}
+{% endblock %}

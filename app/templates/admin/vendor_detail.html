@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Review {{ vendor.business_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.vendors', status=vendor.status if vendor.status != 'draft' else 'pending') }}">&lt; Back to applications</a></p>
+<h1>{{ vendor.business_name }}
+  <span class="tag tag-{{ vendor.status }}">{{ {"pending": "Waiting for review", "approved": "Approved", "rejected": "Rejected", "draft": "Not submitted yet"}[vendor.status] }}</span>
+</h1>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header">Submitted business details</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Business name</dt><dd class="col-sm-7">{{ vendor.business_name }}</dd>
+          <dt class="col-sm-5">Service category</dt><dd class="col-sm-7">{{ vendor.category.name }}</dd>
+          <dt class="col-sm-5">City</dt><dd class="col-sm-7">{{ vendor.city }}</dd>
+          <dt class="col-sm-5">Licence / registration no.</dt><dd class="col-sm-7">{{ vendor.license_number or "Not given" }}</dd>
+          <dt class="col-sm-5">Business phone</dt><dd class="col-sm-7">{{ vendor.contact_phone }}</dd>
+          <dt class="col-sm-5">Business email</dt><dd class="col-sm-7">{{ vendor.contact_email or "Not given" }}</dd>
+          <dt class="col-sm-5">Submitted</dt><dd class="col-sm-7">{{ vendor.submitted_at|datetimefmt }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Account owner</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Name</dt><dd class="col-sm-7">{{ vendor.user.name }}</dd>
+          <dt class="col-sm-5">Email</dt><dd class="col-sm-7">{{ vendor.user.email }}</dd>
+          <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ vendor.user.phone }}</dd>
+          <dt class="col-sm-5">Registered</dt><dd class="col-sm-7">{{ vendor.user.created_at|datetimefmt }}</dd>
+          <dt class="col-sm-5">Account</dt><dd class="col-sm-7">{{ "Active" if vendor.user.active else "Deactivated" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if vendor.reviewed_at %}
+      <div class="card mb-4">
+        <div class="card-header">Last decision</div>
+        <div class="card-body">
+          <div>{{ vendor.reviewed_at|datetimefmt }}{% if vendor.reviewed_by %} by {{ vendor.reviewed_by.name }}{% endif %}</div>
+          {% if vendor.rejection_reason %}<div class="mt-2 fw-bold">Reason:</div><div class="pre-line">{{ vendor.rejection_reason }}</div>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if vendor.status == "pending" %}
+      <div class="card mb-4">
+        <div class="card-header">Approve</div>
+        <div class="card-body">
+          <p>The vendor appears in the vendor list and can add packages, optional services and photos.</p>
+          {{ f.post_button(url_for('admin.vendor_approve', vendor_id=vendor.id), "Approve this vendor", css="btn") }}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if vendor.status in ("pending", "approved") %}
+      <div class="card">
+        <div class="card-header">{{ "Reject" if vendor.status == "pending" else "Remove approval" }}</div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('admin.vendor_reject', vendor_id=vendor.id) }}">
+            {{ f.csrf() }}
+            <label class="form-label" for="reason">Reason (the vendor will see this) <span class="req" aria-hidden="true">*</span></label>
+            <textarea class="form-control mb-3" id="reason" name="reason" rows="3" maxlength="500" required></textarea>
+            <button class="btn btn-danger-box" type="submit">{{ "Reject application" if vendor.status == "pending" else "Remove approval" }}</button>
+          </form>
+          {% if vendor.status == "approved" %}
+            <p class="small text-secondary mt-3 mb-0">The vendor disappears from the vendor list until they apply again and are approved.
+              <a href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">View public profile</a></p>
+          {% endif %}
+        </div>
+      </div>
+    {% elif vendor.status == "rejected" %}
+      <div class="alert alert-info">The vendor can correct their details and apply again. The application will then return to the waiting list.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

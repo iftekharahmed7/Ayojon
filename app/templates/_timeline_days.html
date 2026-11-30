@@ -1,0 +1,28 @@
+{# Chronological list of functions, grouped by day. Needs: ceremonies, editable (true/false), project #}
+{% import "_forms.html" as f %}
+{% for day, items in ceremonies|groupby("date") %}
+  <div class="tl-day">
+    <div class="tl-date">
+      {{ day|datefmt(weekday=true) }}
+      {% if day == project.wedding_date %}<span class="tag tag-approved">Wedding day</span>{% endif %}
+    </div>
+    {% for ceremony in items %}
+      <div class="tl-item">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <span class="tl-time">{{ ceremony.time|timefmt or "Time not set" }}</span> - <strong>{{ ceremony.name }}</strong>
+          </div>
+          {% if editable %}
+            <div class="no-print">
+              <a href="{{ url_for('couple.ceremony_edit', ceremony_id=ceremony.id) }}">Edit</a>
+              {{ f.post_button(url_for('couple.ceremony_delete', ceremony_id=ceremony.id), "Remove",
+                               confirm="Remove " ~ ceremony.name ~ " from the timeline?", css="btn-link-plain ms-2") }}
+            </div>
+          {% endif %}
+        </div>
+        <div>Venue: {{ ceremony.venue or "Not set yet" }}</div>
+        {% if ceremony.notes %}<div class="text-secondary pre-line">{{ ceremony.notes }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endfor %}

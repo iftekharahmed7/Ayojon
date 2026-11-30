@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}{{ "Edit function template" if template else "Add function template" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit function template" if template else "Add function template" }}</h1>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("name", "Function name", form, errors, required=true, maxlength=120) }}
+  {{ f.input("description", "Short description (optional)", form, errors, maxlength=255) }}
+  {{ f.input("offset_days", "Day, counted from the wedding day", form, errors, type="number", required=true,
+             help="0 = wedding day, -2 = two days before, 2 = two days after", extra='min="-365" max="365"') }}
+  {{ f.input("default_time", "Usual start time (optional)", form, errors, type="time") }}
+  {{ f.checkbox("is_core", "Part of the standard set (added by the 'Add the standard functions' button)", form, errors) }}
+  {{ f.checkbox("active", "On (shown to couples)", form, errors) }}
+  <button class="btn" type="submit">{{ "Save changes" if template else "Add function template" }}</button>
+  <a class="ms-3" href="{{ url_for('admin.templates') }}">Cancel</a>
+</form>
+{% endblock %}

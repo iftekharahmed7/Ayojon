@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Wedding schedule - {{ project.title }}{% endblock %}
+{% block content %}
+<h1>{{ project.title }}</h1>
+<p>Wedding schedule - {{ project.city }}. Wedding day: <strong>{{ project.wedding_date|datefmt(weekday=true) }}</strong>.</p>
+<p class="text-secondary no-print">This page is view-only. Ask the couple if something needs to change.
+  <button class="btn btn-sm ms-2" type="button" onclick="window.print()">Print</button></p>
+
+{% if ceremonies %}
+  {% set editable = false %}
+  {% include "_timeline_days.html" %}
+{% else %}
+  <div class="alert alert-info">The couple has not added any functions yet.</div>
+{% endif %}
+{% endblock %}

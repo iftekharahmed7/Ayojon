@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Platform settings{% endblock %}
+{% block content %}
+<h1>Platform settings</h1>
+<p class="text-secondary">The commission rate and plan prices are saved here now. Bookings and vendor plans (Module 3) will read them from here.</p>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("commission_rate", labels.commission_rate[0], form, errors, required=true, maxlength=6,
+             help="Share of each completed booking kept by the platform. From 0 to 50.", extra='inputmode="decimal"') }}
+  {{ f.input("plan_price_standard", labels.plan_price_standard[0], form, errors, required=true, maxlength=10, extra='inputmode="decimal"') }}
+  {{ f.input("plan_price_premium", labels.plan_price_premium[0], form, errors, required=true, maxlength=10, extra='inputmode="decimal"') }}
+  {{ f.input("support_email", labels.support_email[0], form, errors, type="email", required=true, maxlength=255) }}
+  <button class="btn" type="submit">Save settings</button>
+</form>
+{% endblock %}

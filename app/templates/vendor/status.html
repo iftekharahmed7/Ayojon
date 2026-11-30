@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Application status{% endblock %}
+{% block content %}
+<h1>{{ profile.business_name }}</h1>
+
+{% if profile.status == "pending" %}
+  <div class="card" style="max-width: 40rem;">
+    <div class="card-header">Application status: <span class="tag tag-pending">Waiting for review</span></div>
+    <div class="card-body">
+      <p>Thank you. Your application was submitted on {{ profile.submitted_at|datetimefmt }}.</p>
+      <p>An admin will check your business details. Once approved, your business appears in the vendor list
+         and you can add your packages, optional services and portfolio photos.</p>
+      <p class="mb-0">Come back to this page to see the result.</p>
+    </div>
+  </div>
+{% else %}
+  <div class="card" style="max-width: 40rem;">
+    <div class="card-header">Application status: <span class="tag tag-rejected">Not approved</span></div>
+    <div class="card-body">
+      <p>Your application was not approved. Reason given by the admin:</p>
+      <p class="pre-line border border-2 p-2">{{ profile.rejection_reason or "No reason was given." }}</p>
+      <p>You can correct your details and submit the application again.</p>
+      <a class="btn" href="{{ url_for('vendor.apply_business') }}">Correct details and apply again</a>
+    </div>
+  </div>
+{% endif %}
+
+<dl class="row mt-4" style="max-width: 40rem;">
+  <dt class="col-sm-5">Category</dt><dd class="col-sm-7">{{ profile.category.name }}</dd>
+  <dt class="col-sm-5">City</dt><dd class="col-sm-7">{{ profile.city }}</dd>
+  <dt class="col-sm-5">Business phone</dt><dd class="col-sm-7">{{ profile.contact_phone }}</dd>
+  <dt class="col-sm-5">Licence / registration no.</dt><dd class="col-sm-7">{{ profile.license_number }}</dd>
+</dl>
+{% endblock %}

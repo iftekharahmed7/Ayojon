@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">{{ project.title }}</h1>
+    <div>{{ project.wedding_date|datefmt(weekday=true) }} - {{ project.city }} - {{ project.tradition_label }}</div>
+  </div>
+  <a class="btn" href="{{ url_for('couple.project_edit') }}">Edit wedding details</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      {% if days_left > 0 %}<div class="num">{{ days_left }}</div><div class="lbl">day{{ "s" if days_left != 1 }} to go</div>
+      {% elif days_left == 0 %}<div class="num">Today</div><div class="lbl">is the wedding day</div>
+      {% else %}<div class="num">{{ -days_left }}</div><div class="lbl">day{{ "s" if days_left != -1 }} since the wedding</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat"><div class="num">{{ project.total_budget|bdt }}</div><div class="lbl">total budget</div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat"><div class="num">{{ project.guest_count }}</div>
+      <div class="lbl">guests on your list (you expect {{ project.expected_guest_count }})</div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat"><div class="num">{{ done }} / {{ total }}</div><div class="lbl">checklist tasks done</div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Checklist</span><a class="btn btn-sm" href="{{ url_for('couple.checklist') }}">Open checklist</a>
+      </div>
+      <div class="card-body">
+        <div class="progress mb-3" role="progressbar" aria-label="Checklist progress" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" style="width: {{ percent }}%">{% if percent >= 10 %}{{ percent }}%{% endif %}</div>
+        </div>
+        <p>{{ percent }}% complete{% if overdue_count %} - <span class="tag tag-overdue">{{ overdue_count }} overdue</span>{% endif %}</p>
+        {% if open_tasks %}
+          <div class="fw-bold mb-1">Next up</div>
+          <ul class="mb-0">
+            {% for task in open_tasks %}
+              <li>{{ task.title }} <span class="text-secondary">- by {{ task.due_date|datefmt }}</span></li>
+            {% endfor %}
+          </ul>
+        {% elif total and done == total %}
+          <p class="mb-0">Every task is done.</p>
+        {% else %}
+          <p class="mb-0">No upcoming deadlines.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Wedding timeline</span><a class="btn btn-sm" href="{{ url_for('couple.timeline') }}">Open timeline</a>
+      </div>
+      <div class="card-body">
+        {% if ceremonies %}
+          <ul class="mb-0">
+            {% for ceremony in ceremonies %}
+              <li><strong>{{ ceremony.name }}</strong> - {{ ceremony.date|datefmt }}{% if ceremony.time %}, {{ ceremony.time|timefmt }}{% endif %}
+                <div class="text-secondary">{{ ceremony.venue or "Venue not set yet" }}</div></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No functions yet. Start with gaye holud, the main ceremony and the reception.</p>
+          <a class="btn btn-sm" href="{{ url_for('couple.timeline') }}">Add functions</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mt-4">
+  <a class="btn me-2" href="{{ url_for('couple.guests') }}">Manage guest list</a>
+  <a class="btn" href="{{ url_for('main.vendors') }}">Browse vendors</a>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{# Form field macros. Each one shows the label, the old value and any error message.
+   Usage:  {% import "_forms.html" as f %}  then  {{ f.input("name", "Full name", form, errors, required=true) }} #}
+
+{% macro _error(name, errors) -%}
+  {% if errors.get(name) %}<div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors[name] }}</div>{% endif %}
+{%- endmacro %}
+
+{% macro _label(name, label, required) -%}
+  <label class="form-label" for="{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+{%- endmacro %}
+
+{% macro input(name, label, form, errors, type="text", required=false, help=none, maxlength=none, extra="") %}
+<div class="mb-3">
+  {{ _label(name, label, required) }}
+  <input class="form-control{% if errors.get(name) %} is-invalid{% endif %}" type="{{ type }}" id="{{ name }}" name="{{ name }}"
+         value="{{ '' if type == 'password' else form.get(name, '') }}"
+         {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %} {{ extra|safe }}>
+  {{ _error(name, errors) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea(name, label, form, errors, rows=4, required=false, help=none, maxlength=none) %}
+<div class="mb-3">
+  {{ _label(name, label, required) }}
+  <textarea class="form-control{% if errors.get(name) %} is-invalid{% endif %}" id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+            {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+            {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>{{ form.get(name, '') }}</textarea>
+  {{ _error(name, errors) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# options: list of (value, label) pairs #}
+{% macro select(name, label, options, form, errors, required=false, placeholder="Choose...", help=none) %}
+<div class="mb-3">
+  {{ _label(name, label, required) }}
+  <select class="form-select{% if errors.get(name) %} is-invalid{% endif %}" id="{{ name }}" name="{{ name }}"
+          {% if required %}required{% endif %}
+          {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for value, text in options %}
+      <option value="{{ value }}"{% if form.get(name, '')|string == value|string %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {{ _error(name, errors) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro checkbox(name, label, form, errors, help=none) %}
+<div class="mb-3">
+  <div class="form-check">
+    <input class="form-check-input{% if errors.get(name) %} is-invalid{% endif %}" type="checkbox" id="{{ name }}" name="{{ name }}" value="1"
+           {% if form.get(name) %}checked{% endif %}>
+    <label class="form-check-label" for="{{ name }}">{{ label }}</label>
+  </div>
+  {{ _error(name, errors) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{# A small POST button, for delete/approve style actions. #}
+{% macro post_button(url, label, confirm=none, css="btn btn-sm", fields={}) -%}
+  <form method="post" action="{{ url }}" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+    {{ csrf() }}
+    {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="{{ css }}">{{ label }}</button>
+  </form>
+{%- endmacro %}

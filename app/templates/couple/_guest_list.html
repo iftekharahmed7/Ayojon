@@ -1,0 +1,46 @@
+{# Live headcount + guest table. HTMX redraws this after a search, filter or delete.
+   Needs: guests, headcount, group_counts, q, group, project #}
+<div class="row g-2 mb-3" aria-live="polite">
+  <div class="col-12 col-lg-3">
+    <div class="stat"><div class="num">{{ headcount }}</div>
+      <div class="lbl">guests on the list (you expect {{ project.expected_guest_count }})</div></div>
+  </div>
+  {% for value, label in GUEST_GROUPS %}
+    <div class="col-4 col-lg">
+      <div class="stat"><div class="num">{{ group_counts[value] }}</div><div class="lbl">{{ label }}</div></div>
+    </div>
+  {% endfor %}
+</div>
+
+{% if guests %}
+  {% if q or group %}<p class="text-secondary">Showing {{ guests|length }} of {{ headcount }} guests.</p>{% endif %}
+  <div class="table-box table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th scope="col">Name</th><th scope="col" class="d-none d-sm-table-cell">Phone</th><th scope="col">Group</th><th scope="col" class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for guest in guests %}
+          <tr>
+            <td>{{ guest.name }}{% if guest.phone %}<div class="d-sm-none small text-secondary">{{ guest.phone }}</div>{% endif %}</td>
+            <td class="d-none d-sm-table-cell">{{ guest.phone or "-" }}</td>
+            <td><span class="tag">{{ guest.group_label }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('couple.guest_edit', guest_id=guest.id) }}">Edit</a>
+              <form class="d-inline" method="post" action="{{ url_for('couple.guest_delete', guest_id=guest.id) }}"
+                    hx-post="{{ url_for('couple.guest_delete', guest_id=guest.id) }}" hx-target="#guest-list"
+                    hx-confirm="Remove {{ guest.name }} from the guest list?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="q" value="{{ q }}">
+                <input type="hidden" name="group" value="{{ group }}">
+                <button class="btn-link-plain ms-2" type="submit" aria-label="Remove {{ guest.name }}">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif q or group %}
+  <div class="alert alert-info">No guests match this search. <a href="{{ url_for('couple.guests') }}">Show all guests</a></div>
+{% else %}
+  <div class="alert alert-info">No guests yet. Add your first guest with the form above.</div>
+{% endif %}

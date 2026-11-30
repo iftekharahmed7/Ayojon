@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ vendor.business_name }}{% endblock %}
+{% block content %}
+{% if not visible %}
+  <div class="alert alert-warning">Preview only. This profile is not public because it is not approved{% if not vendor.user.active %} or the account is deactivated{% endif %}.</div>
+{% endif %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">{{ vendor.business_name }}</h1>
+    <span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span>
+    {% if vendor.is_approved %}<span class="tag tag-approved">Verified</span>{% endif %}
+  </div>
+  {% if is_owner and vendor.is_approved %}<a class="btn" href="{{ url_for('vendor.dashboard') }}">Manage my business</a>{% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if vendor.description %}<p class="pre-line">{{ vendor.description }}</p>{% endif %}
+
+    <h2 class="mt-4 mb-3">Packages</h2>
+    {% for package in vendor.packages %}
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between gap-3">
+          <span>{{ package.name }}</span><span>{{ package.price|bdt }}</span>
+        </div>
+        <div class="card-body">
+          {% if package.description %}<p>{{ package.description }}</p>{% endif %}
+          <div class="fw-bold">Included:</div>
+          <ul class="mb-0">{% for item in package.inclusions %}<li>{{ item.text }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-secondary">This vendor has not listed any packages yet.</p>
+    {% endfor %}
+
+    {% if vendor.addons %}
+      <h2 class="mt-4 mb-3">Optional services</h2>
+      <div class="table-box"><table class="table">
+        <thead><tr><th scope="col">Service</th><th scope="col" class="text-end">Price</th></tr></thead>
+        <tbody>
+          {% for addon in vendor.addons %}
+            <tr><td>{{ addon.name }}{% if addon.description %}<div class="text-secondary small">{{ addon.description }}</div>{% endif %}</td>
+                <td class="text-end">{{ addon.price|bdt }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% endif %}
+
+    <h2 class="mt-4 mb-3">Portfolio</h2>
+    <div class="row g-2">
+      {% for photo in vendor.photos %}
+        <div class="col-6 col-md-4"><div class="photo-tile">
+          <img class="photo" src="{{ url_for('main.uploaded_file', filename=photo.filename) }}" alt="Portfolio photo {{ loop.index }} from {{ vendor.business_name }}">
+        </div></div>
+      {% else %}
+        <div class="col-6 col-md-4"><div class="photo-tile"><div class="img-ph" style="border-bottom:0" role="img" aria-label="No photos yet">[ no photos yet ]</div></div></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Contact</div>
+      <div class="card-body">
+        <div>Phone: <a href="tel:{{ vendor.contact_phone }}">{{ vendor.contact_phone }}</a></div>
+        {% if vendor.contact_email %}<div>Email: <a href="mailto:{{ vendor.contact_email }}">{{ vendor.contact_email }}</a></div>{% endif %}
+        <div>City: {{ vendor.city }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

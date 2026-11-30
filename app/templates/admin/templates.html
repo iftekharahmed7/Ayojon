@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Common templates{% endblock %}
+{% block content %}
+<h1>Common templates</h1>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+  <h2 class="mb-0">Checklist task templates</h2>
+  <a class="btn btn-sm" href="{{ url_for('admin.checklist_template_new') }}">+ Add task template</a>
+</div>
+<p class="text-secondary">Copied into every new wedding project. Each task is due the given number of days before the wedding.</p>
+<div class="table-box table-responsive mb-5">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Task</th><th scope="col">Days before</th><th scope="col">Tradition</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for template in checklist_templates %}
+        <tr>
+          <td>{{ template.title }}</td>
+          <td>{{ template.days_before }}</td>
+          <td>{{ TRADITION_LABELS.get(template.tradition, "All") }}</td>
+          <td><span class="tag {{ 'tag-approved' if template.active else 'tag-off' }}">{{ "On" if template.active else "Off" }}</span></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm" href="{{ url_for('admin.checklist_template_edit', template_id=template.id) }}">Edit</a>
+            {{ f.post_button(url_for('admin.checklist_template_delete', template_id=template.id), "Delete",
+                             confirm="Delete this task template?", css="btn btn-sm btn-danger-box") }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5">No task templates. New wedding projects will start with an empty checklist.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 class="mb-0">Wedding function templates</h2>
+  <a class="btn btn-sm" href="{{ url_for('admin.ceremony_template_new') }}">+ Add function template</a>
+</div>
+<p class="text-secondary">Couples add these to their timeline with one click. "Day" is counted from the wedding day (0 = wedding day, -2 = two days before).</p>
+<div class="table-box table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Function</th><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Standard set</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for template in ceremony_templates %}
+        <tr>
+          <td>{{ template.name }}{% if template.description %}<div class="text-secondary small">{{ template.description }}</div>{% endif %}</td>
+          <td>{{ "%+d"|format(template.offset_days) if template.offset_days else "0" }}</td>
+          <td>{{ template.default_time|timefmt or "-" }}</td>
+          <td>{{ "Yes" if template.is_core else "No" }}</td>
+          <td><span class="tag {{ 'tag-approved' if template.active else 'tag-off' }}">{{ "On" if template.active else "Off" }}</span></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm" href="{{ url_for('admin.ceremony_template_edit', template_id=template.id) }}">Edit</a>
+            {{ f.post_button(url_for('admin.ceremony_template_delete', template_id=template.id), "Delete",
+                             confirm="Delete this function template?", css="btn btn-sm btn-danger-box") }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6">No function templates.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

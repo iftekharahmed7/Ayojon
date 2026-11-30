@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Admin login{% endblock %}
+{% block content %}
+<h1>Admin login</h1>
+<p class="text-secondary">For {{ site_name }} administrators only. Couples and vendors use the <a href="{{ url_for('auth.login') }}">normal login page</a>.</p>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" novalidate style="max-width: 28rem;">
+  {{ f.csrf() }}
+  {{ f.input("email", "Admin email", {"email": email}, {}, type="email", required=true, extra='autocomplete="username"') }}
+  {{ f.input("password", "Password", {}, {}, type="password", required=true, extra='autocomplete="current-password"') }}
+  <button class="btn" type="submit">Log in to the admin panel</button>
+</form>
+{% endblock %}

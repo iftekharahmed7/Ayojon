@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}{{ "Edit function" if ceremony else "Add a function" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit function" if ceremony else "Add a function" }}</h1>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("name", "Function name", form, errors, required=true, maxlength=120, help="For example: Gaye Holud, Mehendi Night, Reception") }}
+  <div class="row">
+    <div class="col-sm-6">{{ f.input("date", "Date", form, errors, type="date", required=true) }}</div>
+    <div class="col-sm-6">{{ f.input("time", "Start time (optional)", form, errors, type="time") }}</div>
+  </div>
+  {{ f.input("venue", "Venue (optional)", form, errors, maxlength=200, help="Hall name and area, or the home address") }}
+  {{ f.textarea("notes", "Notes (optional)", form, errors, rows=4, maxlength=1000, help="Dress code, who is hosting, anything both families should know") }}
+  <button class="btn" type="submit">{{ "Save changes" if ceremony else "Add to timeline" }}</button>
+  <a class="ms-3" href="{{ url_for('couple.timeline') }}">Cancel</a>
+</form>
+{% endblock %}

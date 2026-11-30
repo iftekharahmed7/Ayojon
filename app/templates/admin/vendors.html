@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Vendor applications{% endblock %}
+{% block content %}
+<h1>Vendor applications</h1>
+
+<div class="mb-3">
+  {% for value, label in [("pending", "Waiting for review"), ("approved", "Approved"), ("rejected", "Rejected")] %}
+    <a class="btn btn-sm me-1{% if status == value %} active{% endif %}" {% if status == value %}aria-current="page"{% endif %}
+       href="{{ url_for('admin.vendors', status=value) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if vendors %}
+  <div class="table-box table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th scope="col">Business</th><th scope="col">Category</th><th scope="col">City</th><th scope="col">Submitted</th><th scope="col" class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for vendor in vendors %}
+          <tr>
+            <td>{{ vendor.business_name }}<div class="text-secondary small">{{ vendor.user.name }} - {{ vendor.user.email }}</div></td>
+            <td>{{ vendor.category.name }}</td>
+            <td>{{ vendor.city }}</td>
+            <td>{{ vendor.submitted_at|datetimefmt }}</td>
+            <td class="text-end"><a class="btn btn-sm" href="{{ url_for('admin.vendor_detail', vendor_id=vendor.id) }}">{{ "Review" if status == "pending" else "View" }}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="alert alert-info">No {{ status }} applications.</div>
+{% endif %}
+{% endblock %}

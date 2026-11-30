@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}My business{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">{{ profile.business_name }}</h1>
+    <span class="tag tag-approved">Verified</span> <span class="tag">{{ profile.category.name }}</span> <span class="tag">{{ profile.city }}</span>
+  </div>
+  <a class="btn" href="{{ url_for('main.vendor_detail', vendor_id=profile.id) }}">View public profile</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Business profile</div>
+      <div class="card-body">
+        <dl class="mb-3">
+          <dt>Phone</dt><dd>{{ profile.contact_phone }}</dd>
+          <dt>Email</dt><dd>{{ profile.contact_email or "Not set" }}</dd>
+          <dt>Description</dt>
+          <dd class="pre-line">{{ profile.description or "No description yet. Add one so couples know what you offer." }}</dd>
+        </dl>
+        <a class="btn btn-sm" href="{{ url_for('vendor.profile_edit') }}">Edit profile</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Packages ({{ profile.packages|length }})</span>
+        <a class="btn btn-sm" href="{{ url_for('vendor.package_new') }}">+ Add package</a>
+      </div>
+      <div class="card-body">
+        {% for package in profile.packages %}
+          <div class="{% if not loop.last %}border-bottom border-2 pb-3 mb-3{% endif %}">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <strong>{{ package.name }}</strong><strong>{{ package.price|bdt }}</strong>
+            </div>
+            {% if package.description %}<div class="text-secondary">{{ package.description }}</div>{% endif %}
+            <ul class="mb-2">{% for item in package.inclusions %}<li>{{ item.text }}</li>{% endfor %}</ul>
+            <a class="btn btn-sm" href="{{ url_for('vendor.package_edit', package_id=package.id) }}">Edit</a>
+            {{ f.post_button(url_for('vendor.package_delete', package_id=package.id), "Delete",
+                             confirm="Delete the package '" ~ package.name ~ "'?", css="btn btn-sm btn-danger-box") }}
+          </div>
+        {% else %}
+          <p class="mb-0">No packages yet. Add your first package so couples can see your prices.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Optional services ({{ profile.addons|length }})</span>
+        <a class="btn btn-sm" href="{{ url_for('vendor.addon_new') }}">+ Add optional service</a>
+      </div>
+      {% if profile.addons %}
+        <table class="table mb-0">
+          <thead><tr><th scope="col">Service</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Actions</th></tr></thead>
+          <tbody>
+            {% for addon in profile.addons %}
+              <tr>
+                <td>{{ addon.name }}{% if addon.description %}<div class="text-secondary small">{{ addon.description }}</div>{% endif %}</td>
+                <td class="text-end">{{ addon.price|bdt }}</td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-sm" href="{{ url_for('vendor.addon_edit', addon_id=addon.id) }}">Edit</a>
+                  {{ f.post_button(url_for('vendor.addon_delete', addon_id=addon.id), "Delete",
+                                   confirm="Delete '" ~ addon.name ~ "'?", css="btn btn-sm btn-danger-box") }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="card-body"><p class="mb-0">No optional services yet. Add extras couples can pay for on top of a package.</p></div>
+      {% endif %}
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header">Portfolio photos ({{ profile.photos|length }} of {{ max_photos }})</div>
+      <div class="card-body">
+        <div class="row g-2 mb-3">
+          {% for photo in profile.photos %}
+            <div class="col-6 col-md-4">
+              <div class="photo-tile">
+                <img class="photo" src="{{ url_for('main.uploaded_file', filename=photo.filename) }}" alt="Portfolio photo {{ loop.index }}">
+                <div class="p-1 text-end border-top border-2">
+                  {{ f.post_button(url_for('vendor.photo_delete', photo_id=photo.id), "Remove",
+                                   confirm="Remove this photo?", css="btn-link-plain") }}
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="col-6 col-md-4"><div class="photo-tile"><div class="img-ph" style="border-bottom:0" role="img" aria-label="No photos yet">[ no photos yet ]</div></div></div>
+          {% endfor %}
+        </div>
+        {% if profile.photos|length < max_photos %}
+          <form method="post" action="{{ url_for('vendor.photo_upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+            {{ f.csrf() }}
+            <div class="col-sm-8">
+              <label class="form-label" for="photos">Add photos</label>
+              <input class="form-control" type="file" id="photos" name="photos" accept=".jpg,.jpeg,.png,.webp" multiple required>
+              <div class="form-text">JPG, PNG or WEBP, up to 5 MB each.</div>
+            </div>
+            <div class="col-sm-4"><button class="btn" type="submit">Upload</button></div>
+          </form>
+        {% else %}
+          <p class="mb-0">You have reached the photo limit. Remove a photo to add a new one.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Delete business profile</div>
+      <div class="card-body">
+        <p>This removes your listing, packages, optional services and photos. Your login stays, and you can apply again later.</p>
+        {{ f.post_button(url_for('vendor.profile_delete'), "Delete my business profile",
+                         confirm="Delete your business profile with all packages, optional services and photos? This cannot be undone.",
+                         css="btn btn-danger-box") }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

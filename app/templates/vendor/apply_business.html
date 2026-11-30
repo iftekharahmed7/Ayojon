@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Business details{% endblock %}
+{% block content %}
+<h1>Tell us about your business</h1>
+{% set step = 2 %}
+{% include "vendor/_steps.html" %}
+
+<form method="post" novalidate style="max-width: 32rem;">
+  {{ f.csrf() }}
+  {{ f.input("business_name", "Business name", form, errors, required=true, maxlength=150) }}
+  {{ f.select("category_id", "Service category", category_options, form, errors, required=true) }}
+  {{ f.select("city", "City", CITY_OPTIONS, form, errors, required=true) }}
+  {{ f.input("contact_phone", "Business phone number", form, errors, type="tel", required=true, maxlength=20,
+             help="Couples will see this number on your profile.") }}
+  <button class="btn" type="submit">Save and continue</button>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Plan your wedding in one place{% endblock %}
+{% block content %}
+<div class="row align-items-center g-4 mb-5">
+  <div class="col-lg-6">
+    <h1>Plan your whole wedding in one place.</h1>
+    <p>Find verified venues, caterers, photographers, decorators and makeup artists across Bangladesh.
+       Keep your checklist, guest list and wedding schedule together, from gaye holud to bou bhaat.</p>
+    {% if current_user.is_authenticated %}
+      <a class="btn" href="{{ url_for('main.vendors') }}">Browse vendors</a>
+    {% else %}
+      <a class="btn me-2" href="{{ url_for('auth.register_role', role='couple') }}">Start planning</a>
+      <a class="btn" href="{{ url_for('auth.register_role', role='vendor') }}">List your business</a>
+    {% endif %}
+  </div>
+  <div class="col-lg-6">
+    <div class="img-ph hero" role="img" aria-label="Image placeholder">[ wedding photo ]</div>
+  </div>
+</div>
+
+<h2 class="mb-3">How it works</h2>
+<div class="row g-3 mb-5">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-header">1. Set up your wedding</div>
+      <div class="card-body">Enter your date, city, guest count and budget. A checklist is built for you, counted back from the wedding date.</div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-header">2. Organise the details</div>
+      <div class="card-body">Add guests by side and group, and put every function on one timeline both families can view.</div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-header">3. Choose your vendors</div>
+      <div class="card-body">Compare packages and prices from vendors checked by our team before they are listed.</div></div>
+  </div>
+</div>
+
+<h2 class="mb-3">Vendor categories</h2>
+<div class="row g-3">
+  {% for category in categories %}
+    <div class="col-6 col-md-3">
+      <a class="btn w-100" href="{{ url_for('main.vendors', category=category.id) }}">{{ category.name }}</a>
+    </div>
+  {% else %}
+    <p>No categories yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

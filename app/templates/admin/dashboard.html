@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+<h1>Admin overview</h1>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.pending }}</div><div class="lbl">vendor applications waiting</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.approved }}</div><div class="lbl">approved vendors</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.rejected }}</div><div class="lbl">rejected vendors</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.vendor_accounts }}</div><div class="lbl">vendor accounts</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.couples }}</div><div class="lbl">couple accounts</div></div></div>
+  <div class="col-6 col-lg-2"><div class="stat"><div class="num">{{ stats.projects }}</div><div class="lbl">wedding projects</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Applications waiting for review</span>
+        <a class="btn btn-sm" href="{{ url_for('admin.vendors') }}">See all</a>
+      </div>
+      <div class="card-body">
+        {% for vendor in pending %}
+          <div class="{% if not loop.last %}border-bottom border-2 pb-2 mb-2{% endif %}">
+            <a href="{{ url_for('admin.vendor_detail', vendor_id=vendor.id) }}"><strong>{{ vendor.business_name }}</strong></a>
+            <div class="text-secondary small">{{ vendor.category.name }} - {{ vendor.city }} - submitted {{ vendor.submitted_at|datetimefmt }}</div>
+          </div>
+        {% else %}
+          <p class="mb-0">Nothing waiting. All applications have been reviewed.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent activity</span>
+        <a class="btn btn-sm" href="{{ url_for('admin.activity') }}">See all</a>
+      </div>
+      <div class="card-body">
+        {% for log in recent %}
+          <div class="small {% if not loop.last %}border-bottom pb-1 mb-1{% endif %}">
+            <span class="text-secondary">{{ log.created_at|datetimefmt }}</span> - <strong>{{ log.action }}</strong> - {{ log.detail }}
+          </div>
+        {% else %}
+          <p class="mb-0">No activity yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

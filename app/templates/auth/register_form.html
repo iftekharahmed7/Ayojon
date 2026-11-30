@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Sign up as a {{ role }}{% endblock %}
+{% block content %}
+<h1>Sign up as a {{ role }}</h1>
+{% if role == "vendor" %}
+  {% set step = 1 %}
+  {% include "vendor/_steps.html" %}
+{% endif %}
+
+<form method="post" novalidate style="max-width: 32rem;">
+  {{ f.csrf() }}
+  {{ f.input("name", "Full name", form, errors, required=true, maxlength=120, extra='autocomplete="name"') }}
+  {{ f.input("email", "Email", form, errors, type="email", required=true, maxlength=255, extra='autocomplete="email"') }}
+  {{ f.input("phone", "Phone number", form, errors, type="tel", required=true, maxlength=20,
+             help="For example 01712345678", extra='autocomplete="tel"') }}
+  {{ f.input("password", "Password", form, errors, type="password", required=true,
+             help="At least 8 characters", extra='autocomplete="new-password"') }}
+  {{ f.input("confirm_password", "Confirm password", form, errors, type="password", required=true,
+             extra='autocomplete="new-password"') }}
+  <button class="btn" type="submit">{% if role == "vendor" %}Create account and continue{% else %}Create account{% endif %}</button>
+</form>
+
+<p class="mt-4">
+  {% if role == "vendor" %}Planning a wedding instead? <a href="{{ url_for('auth.register_role', role='couple') }}">Sign up as a couple</a>
+  {% else %}Offering wedding services? <a href="{{ url_for('auth.register_role', role='vendor') }}">Sign up as a vendor</a>{% endif %}
+  <br>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>
+</p>
+{% endblock %}

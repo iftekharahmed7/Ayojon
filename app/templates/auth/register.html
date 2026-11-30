@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+<p>First, tell us who you are.</p>
+<div class="row g-3" style="max-width: 48rem;">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">I am planning a wedding</div>
+      <div class="card-body">
+        <p>Set up your wedding project, get a checklist, manage your guests and schedule, and find vendors.</p>
+        <a class="btn" href="{{ url_for('auth.register_role', role='couple') }}">Sign up as a couple</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">I offer wedding services</div>
+      <div class="card-body">
+        <p>List your venue, catering, photography, decoration or makeup business after our team verifies it.</p>
+        <a class="btn" href="{{ url_for('auth.register_role', role='vendor') }}">Sign up as a vendor</a>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="mt-4">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}

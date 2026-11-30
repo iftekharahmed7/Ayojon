@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Vendors{% endblock %}
+{% block content %}
+<h1>Verified vendors</h1>
+<p class="text-secondary">Every vendor here has been checked and approved by the {{ site_name }} team.</p>
+
+<form class="row g-2 align-items-end mb-4" method="get" action="{{ url_for('main.vendors') }}">
+  <div class="col-sm-4">
+    <label class="form-label" for="category">Category</label>
+    <select class="form-select" id="category" name="category">
+      <option value="">All categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}"{% if category_id == cat.id %} selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4">
+    <label class="form-label" for="city">City</label>
+    <select class="form-select" id="city" name="city">
+      <option value="">All cities</option>
+      {% for name in CITIES %}
+        <option value="{{ name }}"{% if city == name %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4">
+    <button class="btn" type="submit">Filter</button>
+    {% if category_id or city %}<a class="ms-2" href="{{ url_for('main.vendors') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for vendor in vendors %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="card h-100">
+        {% if vendor.photos %}
+          <img class="photo" src="{{ url_for('main.uploaded_file', filename=vendor.photos[0].filename) }}" alt="Photo from {{ vendor.business_name }}">
+        {% else %}
+          <div class="img-ph" role="img" aria-label="No photo yet">[ no photo yet ]</div>
+        {% endif %}
+        <div class="card-body">
+          <h2 class="h3 mb-1"><a href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">{{ vendor.business_name }}</a></h2>
+          <div class="mb-2"><span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span></div>
+          {% if vendor.starting_price is not none %}
+            <div>Packages from <strong>{{ vendor.starting_price|bdt }}</strong></div>
+          {% else %}
+            <div class="text-secondary">No packages listed yet</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12"><div class="alert alert-info">No vendors match this filter yet.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

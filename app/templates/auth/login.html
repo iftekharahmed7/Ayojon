@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" novalidate style="max-width: 28rem;">
+  {{ f.csrf() }}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {{ f.input("email", "Email", {"email": email}, {}, type="email", required=true, extra='autocomplete="email"') }}
+  {{ f.input("password", "Password", {}, {}, type="password", required=true, extra='autocomplete="current-password"') }}
+  {{ f.checkbox("remember", "Keep me logged in on this device", {}, {}) }}
+  <button class="btn" type="submit">Log in</button>
+</form>
+
+<p class="mt-4">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+{% endblock %}

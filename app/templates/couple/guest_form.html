@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Edit guest{% endblock %}
+{% block content %}
+<h1>Edit guest</h1>
+<form method="post" novalidate style="max-width: 32rem;">
+  {{ f.csrf() }}
+  {{ f.input("name", "Name", form, errors, required=true, maxlength=120) }}
+  {{ f.input("phone", "Phone (optional)", form, errors, type="tel", maxlength=20) }}
+  {{ f.select("guest_group", "Group", GUEST_GROUPS, form, errors, required=true) }}
+  <button class="btn" type="submit">Save changes</button>
+  <a class="ms-3" href="{{ url_for('couple.guests') }}">Cancel</a>
+</form>
+{% endblock %}

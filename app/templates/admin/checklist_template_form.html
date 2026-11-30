@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}{{ "Edit task template" if template else "Add task template" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit task template" if template else "Add task template" }}</h1>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("title", "Task", form, errors, required=true, maxlength=200) }}
+  {{ f.input("days_before", "Due how many days before the wedding", form, errors, type="number", required=true,
+             extra='min="0" max="730" inputmode="numeric"') }}
+  {{ f.select("tradition", "Tradition", TRADITIONS, form, errors, placeholder="All traditions",
+              help="Choose a tradition only if the task does not apply to everyone.") }}
+  {{ f.checkbox("active", "On (copy into new wedding projects)", form, errors) }}
+  <button class="btn" type="submit">{{ "Save changes" if template else "Add task template" }}</button>
+  <a class="ms-3" href="{{ url_for('admin.templates') }}">Cancel</a>
+</form>
+{% endblock %}
