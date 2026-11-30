@@ -1,0 +1,61 @@
+{# The part of the checklist page that HTMX redraws: progress bar + task sections.
+   Needs: groups, done, total, percent, task_error #}
+{% if task_error %}<div class="alert alert-danger" role="alert">{{ task_error }}</div>{% endif %}
+
+<div class="mb-4">
+  <div class="d-flex justify-content-between mb-1">
+    <strong>Progress</strong><span>{{ done }} of {{ total }} tasks done ({{ percent }}%)</span>
+  </div>
+  <div class="progress" role="progressbar" aria-label="Checklist progress" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar" style="width: {{ percent }}%">{% if percent >= 10 %}{{ percent }}%{% endif %}</div>
+  </div>
+</div>
+
+{% macro section(title, tasks, tag_class="") %}
+  {% if tasks %}
+    <div class="card mb-3">
+      <div class="card-header">{{ title }} <span class="tag {{ tag_class }}">{{ tasks|length }}</span></div>
+      <div>
+        {% for task in tasks %}
+          <div class="task{% if task.is_done %} done{% endif %}">
+            <form method="post" action="{{ url_for('couple.checklist_toggle', task_id=task.id) }}"
+                  hx-post="{{ url_for('couple.checklist_toggle', task_id=task.id) }}" hx-target="#checklist-area">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="check" type="submit"
+                      aria-label="{{ 'Mark as not done: ' if task.is_done else 'Mark as done: ' }}{{ task.title }}">{{ "[x]" if task.is_done else "[ ]" }}</button>
+            </form>
+            <div class="title">
+              <span class="name">{{ task.title }}</span>
+              <div class="meta">
+                {% if task.is_done %}Done{% if task.due_date %} - was due {{ task.due_date|datefmt }}{% endif %}
+                {% elif task.due_date == today %}Due today
+                {% elif task.due_date %}Due {{ task.due_date|datefmt }}
+                {% else %}No deadline{% endif %}
+                {% if not task.is_auto %} - added by you{% endif %}
+              </div>
+            </div>
+            <div class="actions">
+              <a href="{{ url_for('couple.checklist_edit', task_id=task.id) }}">Edit</a>
+              <form class="d-inline" method="post" action="{{ url_for('couple.checklist_delete', task_id=task.id) }}"
+                    hx-post="{{ url_for('couple.checklist_delete', task_id=task.id) }}" hx-target="#checklist-area"
+                    hx-confirm="Delete this task?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-link-plain ms-2" type="submit" aria-label="Delete task: {{ task.title }}">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{{ section("Overdue", groups.overdue, "tag-overdue") }}
+{{ section("Due in the next 30 days", groups.soon) }}
+{{ section("Later", groups.later) }}
+{{ section("No deadline", groups.nodate) }}
+{{ section("Completed", groups.done, "tag-approved") }}
+
+{% if total == 0 %}
+  <div class="alert alert-info">Your checklist is empty. Add your first task above.</div>
+{% endif %}

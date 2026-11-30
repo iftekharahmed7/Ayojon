@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}{{ "Edit wedding project" if project else "Set up your wedding" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit wedding project" if project else "Set up your wedding project" }}</h1>
+{% if not project %}
+  <p>These details shape your plan. A checklist is built automatically, counted back from the wedding date.</p>
+{% endif %}
+
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("title", "Project name (optional)", form, errors, maxlength=150, help="For example: Nusrat & Rafi's wedding") }}
+  {{ f.input("wedding_date", "Wedding date", form, errors, type="date", required=true,
+             help="Changing the date later moves your open checklist deadlines and timeline with it." if project else none,
+             extra='min="' ~ today.isoformat() ~ '"') }}
+  {{ f.select("city", "City", CITY_OPTIONS, form, errors, required=true) }}
+  {{ f.input("expected_guest_count", "Expected number of guests", form, errors, type="number", required=true,
+             extra='min="1" max="10000" inputmode="numeric"') }}
+  {{ f.input("total_budget", "Total budget (BDT)", form, errors, required=true, maxlength=14,
+             help="Numbers only, for example 800000 for 8 lakh", extra='inputmode="decimal"') }}
+  {{ f.select("tradition", "Tradition", TRADITIONS, form, errors, required=true,
+              help="Used to pick the checklist tasks that fit your ceremony.") }}
+  <button class="btn" type="submit">{{ "Save changes" if project else "Create my wedding project" }}</button>
+  {% if project %}<a class="ms-3" href="{{ url_for('couple.dashboard') }}">Cancel</a>{% endif %}
+</form>
+{% endblock %}

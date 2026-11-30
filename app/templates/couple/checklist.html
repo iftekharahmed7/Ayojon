@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Checklist{% endblock %}
+{% block content %}
+<h1>Wedding checklist</h1>
+<p class="text-secondary">Deadlines are counted back from your wedding date, {{ project.wedding_date|datefmt }}.</p>
+
+{# With HTMX the form sends in the background and only #checklist-area is redrawn. #}
+<form class="row g-2 align-items-end mb-4" method="post" action="{{ url_for('couple.checklist_add') }}"
+      hx-post="{{ url_for('couple.checklist_add') }}" hx-target="#checklist-area"
+      hx-on::after-request="if (event.detail.successful) this.reset()">
+  {{ f.csrf() }}
+  <div class="col-md-6">
+    <label class="form-label" for="title">Add your own task</label>
+    <input class="form-control" type="text" id="title" name="title" maxlength="200" required placeholder="For example: Book the band">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="due_date">Deadline (optional)</label>
+    <input class="form-control" type="date" id="due_date" name="due_date">
+  </div>
+  <div class="col-md-3"><button class="btn" type="submit">Add task</button></div>
+</form>
+
+<div id="checklist-area">
+  {% include "couple/_checklist_area.html" %}
+</div>
+{% endblock %}
