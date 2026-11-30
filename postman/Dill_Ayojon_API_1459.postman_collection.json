@@ -1,0 +1,826 @@
+{
+  "info": {
+    "name": "Dill - Ayojon API (port 1459)",
+    "description": "Feature 01: Wedding Project Setup & Auto Checklist. Feature 02: Custom Package Builder. Start the server with `python wsgi.py` (port 1459). Run each folder from the top.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "couple_token",
+      "value": ""
+    },
+    {
+      "key": "planner_token",
+      "value": ""
+    },
+    {
+      "key": "task_id",
+      "value": ""
+    },
+    {
+      "key": "custom_package_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Feature 01 - Wedding Project Setup & Auto Checklist",
+      "item": [
+        {
+          "name": "1. Login as couple",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newcouple@ayojon.test\",\n  \"password\": \"demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('couple_token', body.token); }",
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Create wedding project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/project",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "project"
+              ]
+            },
+            "description": "Works once per couple. A second call answers 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tania & Arif's wedding\",\n  \"wedding_date\": \"2027-04-16\",\n  \"city\": \"Chattogram\",\n  \"expected_guest_count\": 400,\n  \"total_budget\": 1500000,\n  \"tradition\": \"muslim\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Get wedding project",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/project",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "project"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Update wedding project",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/project",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "project"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tania & Arif's wedding\",\n  \"wedding_date\": \"2027-05-01\",\n  \"city\": \"Chattogram\",\n  \"expected_guest_count\": 450,\n  \"total_budget\": 1600000,\n  \"tradition\": \"muslim\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. List checklist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/checklist",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "checklist"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Add checklist task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/checklist",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "checklist"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Book the band for the holud\",\n  \"due_date\": \"2027-01-16\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('task_id', body.task.id); }",
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Update checklist task",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/checklist/{{task_id}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "checklist",
+                "{{task_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Book the live band for the holud\",\n  \"due_date\": \"2027-01-06\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Mark task done / not done",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/checklist/{{task_id}}/toggle",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "checklist",
+                "{{task_id}}",
+                "toggle"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Delete checklist task",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{couple_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/checklist/{{task_id}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "checklist",
+                "{{task_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feature 02 - Custom Package Builder",
+      "item": [
+        {
+          "name": "1. Login as couple",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/login",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "This couple already has a wedding project (budget 12,00,000 Tk, 350 guests).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"couple@ayojon.test\",\n  \"password\": \"demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('planner_token', body.token); }",
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Get package options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/builder/options",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "builder",
+                "options"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Check live total",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages/preview",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages",
+                "preview"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Our dream wedding\",\n  \"package_ids\": [\n    10,\n    16,\n    14,\n    17,\n    18,\n    19\n  ],\n  \"addon_ids\": [\n    6\n  ],\n  \"category_budgets\": [\n    {\n      \"category_id\": 1,\n      \"amount\": 450000\n    },\n    {\n      \"category_id\": 2,\n      \"amount\": 400000\n    },\n    {\n      \"category_id\": 3,\n      \"amount\": 120000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Save custom package",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Our dream wedding\",\n  \"package_ids\": [\n    10,\n    16,\n    14,\n    17,\n    18,\n    19\n  ],\n  \"addon_ids\": [\n    6\n  ],\n  \"category_budgets\": [\n    {\n      \"category_id\": 1,\n      \"amount\": 450000\n    },\n    {\n      \"category_id\": 2,\n      \"amount\": 400000\n    },\n    {\n      \"category_id\": 3,\n      \"amount\": 120000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('custom_package_id', body.custom_package.id); }",
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. List custom packages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Get custom package",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages/{{custom_package_id}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages",
+                "{{custom_package_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Edit custom package",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages/{{custom_package_id}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages",
+                "{{custom_package_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Our dream wedding (within budget)\",\n  \"package_ids\": [\n    11,\n    16,\n    14,\n    17,\n    18,\n    19\n  ],\n  \"addon_ids\": [],\n  \"category_budgets\": [\n    {\n      \"category_id\": 1,\n      \"amount\": 450000\n    },\n    {\n      \"category_id\": 2,\n      \"amount\": 400000\n    },\n    {\n      \"category_id\": 3,\n      \"amount\": 120000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Delete custom package",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planner_token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:1459/api/custom-packages/{{custom_package_id}}",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "1459",
+              "path": [
+                "api",
+                "custom-packages",
+                "{{custom_package_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 2xx', () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

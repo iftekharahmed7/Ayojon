@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Edit task{% endblock %}
+{% block content %}
+<h1>Edit task</h1>
+<form method="post" novalidate style="max-width: 36rem;">
+  {{ f.csrf() }}
+  {{ f.input("title", "Task", form, errors, required=true, maxlength=200) }}
+  {{ f.input("due_date", "Deadline (optional)", form, errors, type="date",
+             help="This deadline came from your wedding date. If you change it, it stays where you put it." if task.is_auto and not task.date_locked else none) }}
+  <button class="btn" type="submit">Save changes</button>
+  <a class="ms-3" href="{{ url_for('couple.checklist') }}">Cancel</a>
+</form>
+{% endblock %}
