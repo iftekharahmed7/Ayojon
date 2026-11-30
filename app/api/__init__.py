@@ -116,4 +116,4 @@ def json_body():
 
 NO_JSON = "Send a JSON object in the body with the header 'Content-Type: application/json'."
 
-from . import auth, builder, search, vendor, wedding  # noqa: E402,F401
+from . import auth, builder, ceremonies, search, vendor, wedding  # noqa: E402,F401
