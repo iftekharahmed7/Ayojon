@@ -1,0 +1,14 @@
+/* Module 2, feature 4: AI wedding chatbot. Only used by the chat page. */
+.chat-log {
+  border: 2px solid var(--ay-ink); background: #fff; padding: 1rem;
+  height: 28rem; max-height: 60vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: .75rem;
+}
+.chat-row { display: flex; }
+.chat-row-me { justify-content: flex-end; }
+.chat-bubble { max-width: 85%; border: 2px solid var(--ay-ink); padding: .5rem .75rem; }
+.chat-me { background: var(--ay-beige); }
+.chat-ai { background: #fff; box-shadow: 3px 3px 0 var(--ay-ink); }
+.chat-who { font-size: .8rem; font-weight: 700; margin-bottom: .15rem; }
+.chat-empty { margin: auto; text-align: center; }
+.chat-log .alert { flex-shrink: 0; }
