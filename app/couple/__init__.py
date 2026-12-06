@@ -31,4 +31,4 @@ def current_project():
     return current_user.project
 
 
-from . import ceremonies, checklist, guests, project  # noqa: E402,F401
+from . import ceremonies, checklist, guests, package_comparison, project  # noqa: E402,F401
