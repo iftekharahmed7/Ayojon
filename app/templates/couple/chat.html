@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}AI wedding planner{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}">
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">AI wedding planner</h1>
+    <div class="text-secondary">Ask in Bangla or English. The assistant knows your wedding details.</div>
+  </div>
+  <div class="no-print">
+    {{ f.post_button(url_for('couple.chat_clear'), "Clear chat", confirm="Delete the whole chat history?", css="btn btn-sm") }}
+  </div>
+</div>
+
+{% if not configured %}
+  <div class="alert alert-warning">The AI assistant is not connected yet.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div id="chat-log" class="chat-log" aria-live="polite">
+      {% include "couple/_chat_log.html" %}
+    </div>
+
+    <form class="mt-3 no-print" method="post" action="{{ url_for('couple.chat_send') }}"
+          hx-post="{{ url_for('couple.chat_send') }}" hx-target="#chat-log" hx-swap="innerHTML"
+          hx-disabled-elt="find button[type=submit]" hx-indicator="#chat-thinking">
+      {{ f.csrf() }}
+      <label class="visually-hidden" for="chat-message">Your question</label>
+      <textarea id="chat-message" name="message" class="form-control" rows="3" maxlength="{{ max_chars }}" required
+                placeholder="Type your question... / আপনার প্রশ্ন লিখুন..."></textarea>
+      <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+        <button class="btn" type="submit">Send</button>
+        <span id="chat-thinking" class="htmx-indicator text-secondary">Thinking...</span>
+        <span class="small text-secondary ms-auto">Enter to send, Shift+Enter for a new line. Up to {{ limit }} questions per hour.</span>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-4 no-print">
+    <div class="card">
+      <div class="card-header">What the assistant knows</div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-2">
+          <li><strong>{{ project.title }}</strong></li>
+          <li>Date: {{ project.wedding_date|datefmt }}</li>
+          <li>City: {{ project.city }}</li>
+          <li>Budget: {{ project.total_budget|bdt }}</li>
+          <li>Guests: {{ project.expected_guest_count }}</li>
+        </ul>
+        <p class="small text-secondary mb-0">These details, your checklist progress and your function list are sent
+          with each question so the answers fit your wedding. Your name, email and phone are not sent.
+          The assistant gives advice only. It cannot book vendors or take payments.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
