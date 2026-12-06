@@ -1,0 +1,26 @@
+{# The chat messages (inside #chat-log). Needs: messages, notice (None or (category, text)). #}
+{% if not messages and not notice %}
+  <div class="chat-empty">
+    <p class="mb-2"><strong>Ask me anything about your wedding.</strong> / আপনার বিয়ে নিয়ে যেকোনো প্রশ্ন করুন।</p>
+    <div class="d-flex flex-wrap gap-2 no-print">
+      <button type="button" class="btn btn-sm" data-suggest="How should I split my wedding budget?">Split my budget</button>
+      <button type="button" class="btn btn-sm" data-suggest="What should I book first for my wedding?">What to book first</button>
+      <button type="button" class="btn btn-sm" data-suggest="আমার বাজেট কীভাবে ভাগ করব?">আমার বাজেট ভাগ</button>
+      <button type="button" class="btn btn-sm" data-suggest="গায়ে হলুদের জন্য কী কী প্রস্তুতি লাগবে?">গায়ে হলুদের প্রস্তুতি</button>
+    </div>
+  </div>
+{% endif %}
+
+{% for message in messages %}
+  <div class="chat-row {{ 'chat-row-me' if message.role == 'user' else 'chat-row-ai' }}">
+    <div class="chat-bubble {{ 'chat-me' if message.role == 'user' else 'chat-ai' }}">
+      <div class="chat-who">{{ "You" if message.role == "user" else "Ayojon assistant" }}
+        <span class="text-secondary">- {{ message.created_at|datetimefmt }}</span></div>
+      <div class="pre-line">{{ message.content }}</div>
+    </div>
+  </div>
+{% endfor %}
+
+{% if notice %}
+  <div class="alert alert-{{ notice[0] }} mb-0" role="alert">{{ notice[1] }}</div>
+{% endif %}
