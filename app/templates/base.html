@@ -21,7 +21,7 @@
   </li>
 {%- endmacro %}
 
-<nav class="navbar navbar-expand-lg ay-nav" data-bs-theme="dark">
+<nav class="navbar navbar-expand-xl ay-nav" data-bs-theme="dark">
   <div class="container">
     <a class="navbar-brand" href="{{ url_for('main.home') }}">{{ site_name|upper }}</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
@@ -35,11 +35,10 @@
           {{ nav_link("couple.checklist", "Checklist") }}
           {{ nav_link("couple.guests", "Guests", "couple.guest") }}
           {{ nav_link("couple.timeline", "Timeline") }}
-          {{ nav_link("couple.package_comparison", "Package Comparison") }}
-          {{ nav_link("couple.chat", "AI Planner") }}  
-
-        
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
+          {{ nav_link("couple.my_wedding", "My Wedding") }}
+          {{ nav_link("couple.package_comparison", "Compare") }}
+          {{ nav_link("couple.chat", "AI Planner") }}
         {% elif current_user.is_authenticated and current_user.is_vendor %}
           {{ nav_link("vendor.home", "My business", "vendor.") }}
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
@@ -55,9 +54,9 @@
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
         {% endif %}
       </ul>
-      <ul class="navbar-nav align-items-lg-center gap-lg-2">
+      <ul class="navbar-nav align-items-xl-center gap-xl-2">
         {% if current_user.is_authenticated %}
-          <li class="nav-item nav-user py-2 py-lg-0">{{ current_user.name }}</li>
+          <li class="nav-item nav-user py-2 py-xl-0">{{ current_user.name }}</li>
           <li class="nav-item">
             <form method="post" action="{{ url_for('auth.logout') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -89,5 +88,6 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

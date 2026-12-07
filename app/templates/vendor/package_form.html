@@ -7,9 +7,14 @@
   {{ f.csrf() }}
   {{ f.input("name", "Package name", form, errors, required=true, maxlength=120, help="For example: Full Day Wedding Coverage") }}
   {{ f.input("price", "Price (BDT)", form, errors, required=true, maxlength=14, help="Numbers only, for example 85000", extra='inputmode="decimal"') }}
+  {{ f.checkbox("price_per_guest", "This price is per guest", form, errors, help="Tick this for catering. The total is then worked out from the couple's guest count.") }}
   {{ f.input("description", "Short description (optional)", form, errors, maxlength=500) }}
   {{ f.textarea("inclusions", "What is included", form, errors, rows=7, required=true,
                 help="One item per line.") }}
+  {{ f.textarea("exclusions", "What is not included (optional)", form, errors, rows=3,
+                help="One item per line, for example: Travel outside Dhaka") }}
+  {{ f.textarea("extra_charges", "Possible extra charges (optional)", form, errors, rows=3,
+                help="One item per line, for example: Overtime: 5,000 taka per hour") }}
   <button class="btn" type="submit">{{ "Save changes" if package else "Add package" }}</button>
   <a class="ms-3" href="{{ url_for('vendor.dashboard') }}">Cancel</a>
 </form>

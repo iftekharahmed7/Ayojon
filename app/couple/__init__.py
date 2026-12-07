@@ -1,10 +1,13 @@
-"""Couple area - Module 1, features 2, 3 and 4.
+"""Couple area - Module 1 (features 2, 3 and 4) and Module 2.
 
 One file per feature so each teammate can work without touching the others:
-    project.py     Wedding Project Setup & Auto Checklist (project part + dashboard)
-    checklist.py   Wedding Project Setup & Auto Checklist (checklist part)
-    guests.py      Guest List Management
-    ceremonies.py  Ceremony Templates & Timeline
+    project.py             1.2 Wedding Project Setup & Auto Checklist (project part + dashboard)
+    checklist.py           1.2 Wedding Project Setup & Auto Checklist (checklist part)
+    guests.py              1.3 Guest List Management
+    ceremonies.py          1.4 Ceremony Templates & Timeline
+    my_wedding.py          2.1 Vendor Search & Discovery: the saved vendors
+    package_comparison.py  2.3 Package Comparison
+    chat.py                2.4 AI Wedding Chatbot
 """
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user
@@ -31,5 +34,5 @@ def current_project():
     return current_user.project
 
 
-from . import ceremonies, checklist, guests, package_comparison, project  # noqa: E402,F401
-from . import ceremonies, chat, checklist, guests, project  # noqa: E402,F401
+# Every file with pages must be listed here, or its pages do not exist.
+from . import ceremonies, chat, checklist, guests, my_wedding, package_comparison, project  # noqa: E402,F401

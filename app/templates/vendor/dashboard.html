@@ -18,10 +18,32 @@
         <dl class="mb-3">
           <dt>Phone</dt><dd>{{ profile.contact_phone }}</dd>
           <dt>Email</dt><dd>{{ profile.contact_email or "Not set" }}</dd>
+          <dt>On the map</dt><dd>{{ "Yes" if profile.is_on_map else "No. Edit your profile to add your pin." }}</dd>
           <dt>Description</dt>
           <dd class="pre-line">{{ profile.description or "No description yet. Add one so couples know what you offer." }}</dd>
         </dl>
         <a class="btn btn-sm" href="{{ url_for('vendor.profile_edit') }}">Edit profile</a>
+      </div>
+    </div>
+
+    <div class="card mt-4" id="booked-dates">
+      <div class="card-header">Dates you are booked ({{ booked_dates|length }})</div>
+      <div class="card-body">
+        <p class="small text-secondary">Couples who search for a free vendor will not see you on these dates.</p>
+        {% for row in booked_dates %}
+          <div class="d-flex justify-content-between gap-2 mb-1">
+            <span>{{ row.date|datefmt(weekday=true) }}</span>
+            {{ f.post_button(url_for('vendor.booked_date_delete', booked_id=row.id), "Remove", css="btn-link-plain") }}
+          </div>
+        {% else %}
+          <p>No booked dates yet.</p>
+        {% endfor %}
+        <form method="post" action="{{ url_for('vendor.booked_date_add') }}" class="d-flex gap-2 mt-3">
+          {{ f.csrf() }}
+          <label class="visually-hidden" for="booked-date">Date</label>
+          <input class="form-control" type="date" id="booked-date" name="date" min="{{ today.isoformat() }}" required>
+          <button class="btn" type="submit">Add</button>
+        </form>
       </div>
     </div>
   </div>
@@ -36,7 +58,7 @@
         {% for package in profile.packages %}
           <div class="{% if not loop.last %}border-bottom border-2 pb-3 mb-3{% endif %}">
             <div class="d-flex flex-wrap justify-content-between gap-2">
-              <strong>{{ package.name }}</strong><strong>{{ package.price|bdt }}</strong>
+              <strong>{{ package.name }}</strong><strong>{{ package.price|bdt }}{% if package.price_per_guest %} per guest{% endif %}</strong>
             </div>
             {% if package.description %}<div class="text-secondary">{{ package.description }}</div>{% endif %}
             <ul class="mb-2">{% for item in package.inclusions %}<li>{{ item.text }}</li>{% endfor %}</ul>
