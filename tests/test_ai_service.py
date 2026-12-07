@@ -37,6 +37,7 @@ def answer(text="Plan the venue first.", **extra):
 def key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-123")
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.setattr(ai_chat, "ROUND_WAIT_SECONDS", 0)
 
 
 def test_language_detection():
@@ -160,3 +161,51 @@ def test_no_key_means_no_call_and_the_message_follows_the_language(monkeypatch):
         ai_chat.ask("RULES", [("user", "আমার বাজেট কত?")])
     assert english.value.reason == "no_key" == bangla.value.reason
     assert "not connected" in english.value.message and "এআই" in bangla.value.message
+
+
+def fake_gemini(monkeypatch, *steps):
+    """Answer each call with the next step: an HTTP error code, or None for a good answer. Returns the models asked."""
+    asked, waiting = [], list(steps)
+
+    def fake(request, timeout):
+        asked.append(request.full_url.split("/models/")[1].split(":")[0])
+        code = waiting.pop(0)
+        if code:
+            raise urllib.error.HTTPError("https://x", code, "err", {}, io.BytesIO(b"{}"))
+        return FakeResponse(answer())
+
+    monkeypatch.setattr(ai_chat.urllib.request, "urlopen", fake)
+    return asked
+
+
+def test_a_busy_model_is_replaced_by_the_next_one(key, monkeypatch):
+    asked = fake_gemini(monkeypatch, 503, 429, None)
+    assert ai_chat.ask("RULES", [("user", "Hi")]) == "Plan the venue first."
+    assert asked == ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"]
+
+    asked = fake_gemini(monkeypatch, 503, 503, 503, None)                  # all busy once, then the first is free
+    assert ai_chat.ask("RULES", [("user", "Hi")]) and asked[0] == asked[3]
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")            # the chosen model always goes first
+    asked = fake_gemini(monkeypatch, 404, None)
+    assert ai_chat.ask("RULES", [("user", "Hi")]) and asked == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+
+
+def test_it_gives_up_when_every_model_is_busy(key, monkeypatch):
+    asked = fake_gemini(monkeypatch, *[503] * 6)
+    with pytest.raises(ai_chat.AIUnavailable) as problem:
+        ai_chat.ask("RULES", [("user", "Hi")])
+    assert problem.value.reason == "busy" and len(asked) == 6
+
+    monkeypatch.setattr(ai_chat, "GIVE_UP_SECONDS", -1)                    # too slow: no second try
+    asked = fake_gemini(monkeypatch, 503)
+    with pytest.raises(ai_chat.AIUnavailable):
+        ai_chat.ask("RULES", [("user", "Hi")])
+    assert len(asked) == 1
+
+
+def test_a_wrong_key_is_not_tried_on_every_model(key, monkeypatch):
+    asked = fake_gemini(monkeypatch, 403)
+    with pytest.raises(ai_chat.AIUnavailable) as problem:
+        ai_chat.ask("RULES", [("user", "Hi")])
+    assert problem.value.reason == "error" and len(asked) == 1
