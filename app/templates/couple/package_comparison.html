@@ -1,0 +1,291 @@
+
+{% extends "base.html" %}
+
+{% block title %}Package Comparison | Ayyojon{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2>Find & Compare Wedding Packages</h2>
+        <p class="text-muted">
+            Choose a service category, set your budget, and compare
+            packages offering similar services.
+        </p>
+    </div>
+
+    <!-- CATEGORY AND PRICE FILTERS -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3">1. What service are you looking for?</h5>
+
+            <form method="GET"
+                  action="{{ url_for('couple.package_comparison') }}">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Service Category</label>
+
+                        <select name="category_id"
+                                class="form-select"
+                                required>
+                            <option value="">Choose a category</option>
+
+                            {% for category in categories %}
+                            <option value="{{ category.id }}"
+                                {% if category_id == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Minimum Price (৳)</label>
+                        <input type="number"
+                               name="min_price"
+                               class="form-control"
+                               min="0"
+                               step="0.01"
+                               value="{{ min_price if min_price is not none else '' }}"
+                               placeholder="e.g. 10000">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Maximum Price (৳)</label>
+                        <input type="number"
+                               name="max_price"
+                               class="form-control"
+                               min="0"
+                               step="0.01"
+                               value="{{ max_price if max_price is not none else '' }}"
+                               placeholder="e.g. 50000">
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Sort By</label>
+                        <select name="sort" class="form-select">
+                            <option value="low"
+                                {% if sort_order == 'low' %}selected{% endif %}>
+                                Lowest Price
+                            </option>
+                            <option value="high"
+                                {% if sort_order == 'high' %}selected{% endif %}>
+                                Highest Price
+                            </option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Find Packages
+                    </button>
+
+                    <a href="{{ url_for('couple.package_comparison') }}"
+                       class="btn btn-outline-secondary">
+                        Clear Filters
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- PACKAGE RESULTS -->
+    {% if selected_category %}
+
+        <div class="mb-3">
+            <h4>{{ selected_category.name }} Packages</h4>
+            <p class="text-muted">
+                All packages below belong to the same service category.
+                Select 2 or 3 packages with the same pricing basis.
+            </p>
+        </div>
+
+        {% if packages %}
+
+        <form method="POST"
+              action="{{ url_for('couple.package_comparison') }}">
+
+            <!-- CSRF TOKEN: REQUIRED FOR FLASK-WTF PROTECTION -->
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="row g-3">
+
+                {% for package in packages %}
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+
+                        <div class="card-body">
+
+                            <div class="form-check mb-3">
+                                <input
+                                    class="form-check-input package-checkbox"
+                                    type="checkbox"
+                                    name="package_ids"
+                                    value="{{ package.id }}"
+                                    data-pricing-basis="{{ 'per_guest' if package.price_per_guest else 'fixed' }}"
+                                    id="package-{{ package.id }}">
+
+                                <label class="form-check-label fw-bold"
+                                       for="package-{{ package.id }}">
+                                    Select to compare
+                                </label>
+                            </div>
+
+                            <h5>{{ package.name }}</h5>
+
+                            <p class="mb-1">
+                                <strong>Vendor:</strong>
+                                {{ package.vendor.business_name }}
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Location:</strong>
+                                {{ package.vendor.city }}
+                            </p>
+
+                            <h4 class="text-primary mt-3">
+                                {{ package.price|bdt }}
+                            </h4>
+
+                            <small class="text-muted">
+                                {% if package.price_per_guest %}
+                                    Per guest
+                                {% else %}
+                                    Fixed package price
+                                {% endif %}
+                            </small>
+
+                            <hr>
+
+                            <p>
+                                {{ package.description or
+                                   "No description provided." }}
+                            </p>
+
+                            <strong>Included Services</strong>
+
+                            {% if package.inclusions %}
+                                <ul class="mt-2">
+                                    {% for inclusion in package.inclusions %}
+                                    <li>{{ inclusion.text }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="text-muted mt-2">
+                                    No inclusions listed.
+                                </p>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5>2. Compare your selected packages</h5>
+
+                    <p id="selection-count" class="text-muted">
+                        0 of 3 packages selected
+                    </p>
+
+                    <p id="selection-warning"
+                       class="text-warning"
+                       style="display: none;">
+                        Choose packages with the same pricing basis.
+                    </p>
+
+                    <button type="submit"
+                            id="compare-button"
+                            class="btn btn-primary"
+                            disabled>
+                        Compare Selected Packages
+                    </button>
+                </div>
+            </div>
+
+        </form>
+
+        {% else %}
+
+        <div class="alert alert-info">
+            No packages match your selected category and budget.
+            Try increasing your price range or changing the filters.
+        </div>
+
+        {% endif %}
+
+    {% else %}
+
+        <div class="alert alert-info">
+            Choose a service category above to discover matching packages.
+        </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const checkboxes = document.querySelectorAll(".package-checkbox");
+    const countText = document.getElementById("selection-count");
+    const warningText = document.getElementById("selection-warning");
+    const compareButton = document.getElementById("compare-button");
+
+    function updateSelection() {
+
+        const selected = Array.from(checkboxes).filter(
+            checkbox => checkbox.checked
+        );
+
+        const selectedCount = selected.length;
+
+        countText.textContent =
+            selectedCount + " of 3 packages selected";
+
+        // Determine the pricing basis of the selected packages.
+        const selectedBasis = selected.length > 0
+            ? selected[0].dataset.pricingBasis
+            : null;
+
+        // Prevent selecting a different pricing basis.
+        checkboxes.forEach(function (checkbox) {
+
+            const differentBasis = selectedBasis !== null &&
+                checkbox.dataset.pricingBasis !== selectedBasis;
+
+            const maximumReached = selectedCount >= 3 &&
+                !checkbox.checked;
+
+            checkbox.disabled = differentBasis || maximumReached;
+        });
+
+        warningText.style.display = "none";
+
+        // Enable comparison only when 2 or 3 packages are selected.
+        compareButton.disabled =
+            selectedCount < 2 || selectedCount > 3;
+    }
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener("change", updateSelection);
+    });
+
+    updateSelection();
+});
+</script>
+
+{% endblock %}

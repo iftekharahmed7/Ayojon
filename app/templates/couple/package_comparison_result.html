@@ -1,0 +1,244 @@
+
+{% extends "base.html" %}
+
+{% block title %}Package Comparison Results | Ayyojon{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-4">
+        <h2>Package Comparison Results</h2>
+
+        <p class="text-muted">
+            Compare prices, services, vendors and available extras
+            before making your wedding decision.
+        </p>
+
+        <a href="{{ url_for('couple.package_comparison') }}"
+           class="btn btn-outline-secondary btn-sm">
+            &larr; Back to Packages
+        </a>
+    </div>
+
+    <!-- COMPARISON TABLE -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+
+            <h5 class="mb-3">Your Package Comparison</h5>
+
+            <p class="text-muted small">
+                Scroll horizontally on smaller screens to compare
+                all selected packages.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 150px;">
+                                Comparison
+                            </th>
+
+                            {% for package in packages %}
+                            <th style="min-width: 220px;">
+                                {{ package.name }}
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <!-- VENDOR -->
+                        <tr>
+                            <th>Vendor</th>
+
+                            {% for package in packages %}
+                            <td>
+                                <strong>
+                                    {{ package.vendor.business_name }}
+                                </strong>
+
+                                <br>
+
+                                <small class="text-muted">
+                                    {{ package.vendor.city or "Location not provided" }}
+                                </small>
+
+                                <br>
+
+                                <a href="{{ url_for('main.vendor_detail', vendor_id=package.vendor.id) }}"
+                                   class="small">
+                                    View Vendor Profile
+                                </a>
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- CATEGORY -->
+                        <tr>
+                            <th>Service Category</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {{ package.vendor.category.name }}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- PRICE -->
+                        <tr>
+                            <th>Package Price</th>
+
+                            {% for package in packages %}
+                            <td>
+                                <strong class="text-primary fs-5">
+                                    {{ package.price|bdt }}
+                                </strong>
+
+                                <br>
+
+                                {% if package.price_per_guest %}
+                                <span class="badge bg-info text-dark">
+                                    Per Guest
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary">
+                                    Fixed Package Price
+                                </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- DESCRIPTION -->
+                        <tr>
+                            <th>Description</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {% if package.description %}
+                                    {{ package.description }}
+                                {% else %}
+                                    <span class="text-muted">
+                                        Vendor has not added a description.
+                                    </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- INCLUDED SERVICES -->
+                        <tr>
+                            <th>Included Services</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {% if package.inclusions %}
+                                    <ul class="mb-0 ps-3">
+                                        {% for inclusion in package.inclusions %}
+                                        <li class="mb-1">
+                                            {{ inclusion.text }}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <span class="text-muted">
+                                        No inclusions listed by vendor.
+                                    </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- OPTIONAL EXTRAS -->
+                        <tr>
+                            <th>
+                                Available Extra Services
+                                <br>
+                                <small class="text-muted fw-normal">
+                                    Optional
+                                </small>
+                            </th>
+
+                            {% for package in packages %}
+                            <td>
+                                {% if package.vendor.addons %}
+                                    <ul class="mb-0 ps-3">
+                                        {% for addon in package.vendor.addons %}
+                                        <li class="mb-2">
+                                            <strong>
+                                                {{ addon.name }}
+                                            </strong>
+
+                                            <br>
+
+                                            <span class="text-primary">
+                                                {{ addon.price|bdt }}
+                                            </span>
+
+                                            {% if addon.description %}
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ addon.description }}
+                                            </small>
+                                            {% endif %}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <span class="text-muted">
+                                        No extra services listed.
+                                    </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORTANT INFORMATION -->
+    <div class="alert alert-info mt-4">
+        <h6 class="alert-heading">
+            Important Information
+        </h6>
+
+        <ul class="mb-0">
+            <li>
+                Extra services are optional vendor offerings.
+                Their prices are not included in the package price.
+            </li>
+
+            <li>
+                Confirm exclusions and additional charges directly
+                with the vendor before booking.
+            </li>
+
+            <li>
+                Vendor ratings are not displayed because the current
+                project does not have a rating system.
+            </li>
+
+            <li>
+                Package descriptions and inclusions depend on the
+                information provided by each vendor.
+            </li>
+        </ul>
+    </div>
+
+    <!-- BACK BUTTON -->
+    <div class="mt-3 mb-4">
+        <a href="{{ url_for('couple.package_comparison') }}"
+           class="btn btn-primary">
+            &larr; Compare More Packages
+        </a>
+    </div>
+
+</div>
+{% endblock %}
