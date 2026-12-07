@@ -36,6 +36,9 @@
           {{ nav_link("couple.guests", "Guests", "couple.guest") }}
           {{ nav_link("couple.timeline", "Timeline") }}
           {{ nav_link("couple.package_comparison", "Package Comparison") }}
+          {{ nav_link("couple.chat", "AI Planner") }}  
+
+        
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
         {% elif current_user.is_authenticated and current_user.is_vendor %}
           {{ nav_link("vendor.home", "My business", "vendor.") }}
