@@ -2,11 +2,19 @@ import json
 import logging
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
+# Tried in this order when the chosen model is busy. Each free model has its own limit.
+BACKUP_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
+BUSY_CODES = (429, 500, 502, 503, 504)
+MODEL_NOT_FOUND = 404
+ROUNDS = 2                  # go through the models this many times...
+ROUND_WAIT_SECONDS = 2      # ...with a short wait in between...
+GIVE_UP_SECONDS = 20        # ...but start no new try after this long
 TIMEOUT_SECONDS = 25
 MAX_REPLY_TOKENS = 1024
 HISTORY_LIMIT = 12          # how many earlier messages are sent along with a new question
@@ -67,6 +75,11 @@ def is_configured():
 def model_name():
     name = (os.environ.get("GEMINI_MODEL") or "").strip()
     return name if _MODEL_NAME.match(name) else DEFAULT_MODEL   # never put odd text in the URL
+
+
+def models_to_try():
+    """The chosen model first, then the backups."""
+    return list(dict.fromkeys([model_name(), *BACKUP_MODELS]))
 
 
 # ----- what the assistant is told ---------------------------------------------
@@ -201,6 +214,47 @@ def _google_error_text(exc):
 
 
 # ----- the call ----------------------------------------------------------------
+def _send(model, payload, key):
+    """One question to one model. Returns Gemini's whole answer."""
+    request = urllib.request.Request(
+        f"{API_ROOT}/{model}:generateContent",
+        data=payload,
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},   # the key goes in a header, not the URL
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _first_answer(payload, key, bangla):
+    """The answer of the first model that is not busy."""
+    models = models_to_try()
+    give_up_at = time.monotonic() + GIVE_UP_SECONDS
+    reason = "error"
+    for number, model in enumerate(models * ROUNDS):
+        if number and time.monotonic() > give_up_at:
+            break
+        if number == len(models):
+            time.sleep(ROUND_WAIT_SECONDS)
+        try:
+            return _send(model, payload, key)
+        except urllib.error.HTTPError as exc:
+            # Log the status and Google's own error text (it never contains the key). Never log the couple's messages.
+            log.warning("Gemini answered HTTP %s (%s): %s", exc.code, model, _google_error_text(exc))
+            if exc.code in BUSY_CODES:
+                reason = "busy"                       # try the next model
+            elif exc.code != MODEL_NOT_FOUND:
+                raise AIUnavailable("error", bangla) from exc      # a wrong key is wrong for every model
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            cause = getattr(exc, "reason", exc)
+            log.warning("Gemini could not be reached: %s (%s) %s", type(exc).__name__, type(cause).__name__, cause)
+            raise AIUnavailable("network", bangla) from exc
+        except ValueError as exc:                     # the answer was not JSON
+            log.warning("Gemini sent an answer that is not JSON")
+            raise AIUnavailable("error", bangla) from exc
+    raise AIUnavailable(reason, bangla)
+
+
 def ask(system_text, messages):
     """Send the chat to Gemini and return the reply text. Raises AIUnavailable on any problem.
 
@@ -220,27 +274,7 @@ def ask(system_text, messages):
         "contents": contents,
         "generationConfig": {"maxOutputTokens": MAX_REPLY_TOKENS},
     }
-    request = urllib.request.Request(
-        f"{API_ROOT}/{model_name()}:generateContent",
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key},   # the key goes in a header, not the URL
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        # Log the status and Google's own error text (it never contains the key). Never log the couple's messages.
-        log.warning("Gemini answered HTTP %s: %s", exc.code, _google_error_text(exc))
-        raise AIUnavailable("busy" if exc.code in (429, 500, 502, 503, 504) else "error", bangla) from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        reason = getattr(exc, "reason", exc)
-        log.warning("Gemini could not be reached: %s (%s) %s", type(exc).__name__, type(reason).__name__, reason)
-        raise AIUnavailable("network", bangla) from exc
-    except ValueError as exc:                         # the answer was not JSON
-        log.warning("Gemini sent an answer that is not JSON")
-        raise AIUnavailable("error", bangla) from exc
-
+    data = _first_answer(json.dumps(body).encode("utf-8"), key, bangla)
     try:
         return extract_text(data)
     except AIUnavailable as exc:
