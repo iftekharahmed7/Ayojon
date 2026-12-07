@@ -1,0 +1,35 @@
+{# The total of a custom package. Needs: summary, errors. HTMX redraws it after every choice. #}
+{% for line in summary.lines %}
+  <div class="builder-line">
+    <div class="d-flex justify-content-between gap-3 fw-bold"><span>{{ line.category }}</span><span class="text-nowrap">{{ line.category_total|bdt }}</span></div>
+    <div class="small">{{ line.package.name }}, <a href="{{ url_for('main.vendor_detail', vendor_id=line.package.vendor_id) }}">{{ line.package.vendor }}</a>: {{ line.package.cost_for_you|bdt }}
+      {%- if line.package.price_per_guest %} <span class="text-secondary">({{ line.package.price|bdt }} per guest)</span>{% endif %}</div>
+    {% for addon in line.addons %}<div class="small">+ {{ addon.name }}: {{ addon.price|bdt }}</div>{% endfor %}
+    {% if line.category_budget is not none %}
+      {% if line.over_category_budget %}<div class="small fw-bold text-over">Over your {{ line.category_budget|bdt }} budget by {{ (line.category_total - line.category_budget)|bdt }}</div>
+      {% else %}<div class="small text-secondary">Within your {{ line.category_budget|bdt }} budget</div>{% endif %}
+    {% endif %}
+  </div>
+{% else %}
+  <p class="text-secondary">Choose a package and the total will show here.</p>
+{% endfor %}
+
+<div class="d-flex justify-content-between gap-3 fs-5 fw-bold mt-2"><span>Total</span><span class="text-nowrap" id="builder-total">{{ summary.total|bdt }}</span></div>
+<div class="d-flex justify-content-between gap-3"><span>Your wedding budget</span><span class="text-nowrap">{{ summary.wedding_budget|bdt }}</span></div>
+<div class="progress my-2" role="progressbar" aria-label="Part of the budget used" aria-valuenow="{{ summary.percent }}" aria-valuemin="0" aria-valuemax="100">
+  <div class="progress-bar" style="width: {{ summary.percent }}%"></div>
+</div>
+{% if summary.over_budget %}
+  <div class="alert alert-danger py-2 mb-2" role="alert"><strong>{{ summary.warning }}</strong></div>
+{% else %}
+  <div class="alert alert-success py-2 mb-2">{{ summary.remaining|bdt }} of your budget is left.</div>
+{% endif %}
+{% if summary.planned_too_much %}
+  <div class="alert alert-warning py-2 mb-2">Your category budgets add up to {{ summary.planned|bdt }}, which is more than your wedding budget.</div>
+{% endif %}
+{% for name in summary.booked %}
+  <div class="alert alert-warning py-2 mb-2">{{ name }} is booked on your wedding date.</div>
+{% endfor %}
+{% if errors %}
+  <div class="alert alert-danger py-2 mb-2">{{ errors.packages or "A category budget is not a number, so it is left out." }}</div>
+{% endif %}

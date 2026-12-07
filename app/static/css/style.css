@@ -170,3 +170,15 @@ footer.site-footer { border-top: 3px solid var(--ay-ink); margin-top: 3rem; padd
 .map-pin-booked { background: #777; }
 legend.form-label { font-size: inherit; float: none; margin-bottom: 0.5rem; }
 @media (max-width: 991.98px) { .map-box { height: 22rem; } .map-sticky { position: static; } }
+
+/* ---- custom package builder (Module 2.2) ---- */
+.builder-vendor { border: 2px solid var(--ay-ink); padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; }
+.builder-vendor:has(input[type="radio"]:checked) { background: #faf5e6; border-color: var(--ay-red); }
+.builder-addons { border-top: 1px solid var(--ay-ink); margin-top: 0.5rem; padding-top: 0.5rem; }
+.builder-vendor:not(:has(input[type="radio"]:checked)) .builder-addons { display: none; }
+.builder-line { border-bottom: 1px solid var(--ay-ink); padding-bottom: 0.5rem; margin-bottom: 0.5rem; }
+.text-over { color: var(--ay-red-dark); }
+@media (min-width: 992px) { .builder-sticky { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } }
+.form-check-input { border: 2px solid var(--ay-ink); }
+.form-check-input:checked { background-color: var(--ay-red); border-color: var(--ay-red); }
+.rating { white-space: nowrap; }

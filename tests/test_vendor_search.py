@@ -53,7 +53,7 @@ def test_every_menu_link_opens_in_a_freshly_started_site():
     """Starts Python again, because other test files can load a page the real site forgot to load."""
     code = ("from app import create_app\n"
             "pages = {rule.endpoint for rule in create_app().url_map.iter_rules()}\n"
-            "missing = {'couple.chat', 'couple.my_wedding', 'couple.package_comparison', 'main.vendors'} - pages\n"
+            "missing = {'couple.builder', 'couple.chat', 'couple.my_wedding', 'couple.package_comparison', 'main.vendors'} - pages\n"
             "assert not missing, missing\n")
     result = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent.parent,
                             capture_output=True, text=True)

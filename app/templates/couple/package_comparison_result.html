@@ -274,6 +274,20 @@
                             {% endfor %}
                         </tr>
 
+                        <!-- CHOOSE -->
+                        <tr>
+                            <th>Your Choice</th>
+
+                            {% for package in packages %}
+                            <td>
+                                <a class="btn btn-sm"
+                                   href="{{ url_for('couple.builder_new', package=package.id) }}">
+                                    Use in my package
+                                </a>
+                            </td>
+                            {% endfor %}
+                        </tr>
+
                     </tbody>
                 </table>
             </div>

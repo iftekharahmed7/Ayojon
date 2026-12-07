@@ -8,7 +8,10 @@
     <h1 class="mb-1">My Wedding</h1>
     <div class="text-secondary">The vendors you saved for {{ project.wedding_date|datefmt(weekday=true) }}.</div>
   </div>
-  <a class="btn" href="{{ url_for('main.vendors') }}">Find more vendors</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn" href="{{ url_for('main.vendors') }}">Find more vendors</a>
+    {% if total %}<a class="btn" href="{{ url_for('couple.builder_new') }}">Build a package</a>{% endif %}
+  </div>
 </div>
 
 {% for category, vendors in groups %}
