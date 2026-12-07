@@ -184,6 +184,35 @@ DEMO_BOOKED_DAYS = {
 # Caterers charge per guest.
 PER_GUEST_VENDORS = {"rupali@ayojon.test", "royalcatering@ayojon.test"}
 
+# Demo ratings (average stars, number of ratings) until couples can write reviews in Module 3.
+DEMO_RATINGS = {
+    "shapla@ayojon.test": (4.3, 41), "rupali@ayojon.test": (4.6, 58), "alokchitro@ayojon.test": (4.7, 33),
+    "phoolbari@ayojon.test": (4.1, 17), "mayabi@ayojon.test": (4.4, 22), "gulshanlake@ayojon.test": (4.8, 36),
+    "bananilake@ayojon.test": (4.5, 29), "dhanmondirooftop@ayojon.test": (3.9, 14),
+    "lenslace@ayojon.test": (4.8, 64), "royalcatering@ayojon.test": (4.2, 47),
+    "glowbridal@ayojon.test": (4.6, 25), "royaldecor@ayojon.test": (4.0, 19),
+}
+# (vendor, package): (what is not included, possible extra charges), one item per line.
+DEMO_PACKAGE_DETAILS = {
+    ("shapla@ayojon.test", "Evening Hall Booking"): ("Food and drinks\nDecoration", "Overtime: 20,000 taka per hour"),
+    ("shapla@ayojon.test", "Full Day Booking"): ("Food and drinks\nDecoration", "Overtime: 20,000 taka per hour"),
+    ("gulshanlake@ayojon.test", "Lakeside Wedding Night"): ("Food and drinks", "Service charge: 10%\nOvertime: 25,000 taka per hour"),
+    ("bananilake@ayojon.test", "Full Evening"): ("Food and drinks\nValet parking", "Service charge: 10%"),
+    ("dhanmondirooftop@ayojon.test", "Rooftop Evening"): ("Food and drinks\nGenerator", "Cleaning: 5,000 taka"),
+    ("rupali@ayojon.test", "Kacchi Menu"): ("Plates for outside guests\nSoft drinks", "Fewer than 100 guests: 10% more"),
+    ("rupali@ayojon.test", "Polao Menu"): ("Soft drinks", "Fewer than 100 guests: 10% more"),
+    ("royalcatering@ayojon.test", "Royal Kacchi"): ("Soft drinks\nCake", "Delivery outside Dhaka: 15,000 taka"),
+    ("alokchitro@ayojon.test", "Single Event"): ("Printed album\nVideo", "Extra hour: 4,000 taka"),
+    ("alokchitro@ayojon.test", "Three Event Package"): ("Video", "Extra hour: 4,000 taka\nTravel outside Dhaka"),
+    ("lenslace@ayojon.test", "Silver"): ("Printed album\nVideo", "Extra hour: 5,000 taka"),
+    ("lenslace@ayojon.test", "Gold"): ("Printed album", "Extra hour: 5,000 taka"),
+    ("lenslace@ayojon.test", "Platinum"): ("Drone shots", "Travel outside Dhaka"),
+    ("phoolbari@ayojon.test", "Wedding Stage"): ("Sound system", "Setting up overnight: 8,000 taka"),
+    ("royaldecor@ayojon.test", "Grand Stage"): ("Sound system\nTable flowers", "Setting up overnight: 10,000 taka"),
+    ("mayabi@ayojon.test", "Bridal Makeup"): ("Jewellery", "Travel outside Sylhet"),
+    ("glowbridal@ayojon.test", "Bridal Makeup Deluxe"): ("Jewellery\nFamily makeup", "Start before 8 AM: 3,000 taka"),
+}
+
 DEMO_GUESTS = [
     ("Abdul Karim", "01711000001", "bride_side"), ("Rokeya Begum", "01711000002", "bride_side"),
     ("Mahmud Hasan", "01811000003", "groom_side"), ("Salma Khatun", "01811000004", "groom_side"),
@@ -191,6 +220,22 @@ DEMO_GUESTS = [
     ("Nabila Chowdhury", "01611000007", "friends"), ("Fahim Shahriar", "01511000008", "friends"),
     ("Dr. Anwar Hossain", "01711000009", "vip"),
 ]
+
+
+def fill_demo_details():
+    """Add the Module 2 details to the demo vendors, also the ones made before Module 2.
+    Never changes something a vendor has already filled in."""
+    for email, (average, count) in DEMO_RATINGS.items():
+        user = User.query.filter_by(email=email).first()
+        profile = user.vendor_profile if user is not None else None
+        if profile is None:
+            continue
+        if profile.rating_count == 0:
+            profile.rating_avg, profile.rating_count = average, count
+        for package in profile.packages:
+            exclusions, extra_charges = DEMO_PACKAGE_DETAILS.get((email, package.name), ("", ""))
+            package.exclusions = package.exclusions or exclusions
+            package.extra_charges = package.extra_charges or extra_charges
 
 
 def seed_demo():
@@ -231,6 +276,9 @@ def seed_demo():
             AddOn(vendor=profile, name=name, price=Decimal(price), description=note)
         db.session.add(user)
         created.append((f"vendor ({status})", email))
+
+    db.session.flush()
+    fill_demo_details()
 
     couple_email = "couple@ayojon.test"
     if User.query.filter_by(email=couple_email).first() is None:

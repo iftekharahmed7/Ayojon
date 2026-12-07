@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% import "main/_vendor_bits.html" as v with context %}
 {% block title %}{{ vendor.business_name }}{% endblock %}
+{% block scripts %}{% if pins %}{% include "main/_map_files.html" %}{% endif %}{% endblock %}
 {% block content %}
 {% if not visible %}
   <div class="alert alert-warning">Preview only. This profile is not public because it is not approved{% if not vendor.user.active %} or the account is deactivated{% endif %}.</div>
@@ -10,7 +12,9 @@
     <h1 class="mb-1">{{ vendor.business_name }}</h1>
     <span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span>
     {% if vendor.is_approved %}<span class="tag tag-approved">Verified</span>{% endif %}
+    <div class="mt-1">{{ v.rating(vendor) }}</div>
   </div>
+  {% if visible %}{{ v.save_button(vendor, in_my_wedding, css="btn") }}{% endif %}
   {% if is_owner and vendor.is_approved %}<a class="btn" href="{{ url_for('vendor.dashboard') }}">Manage my business</a>{% endif %}
 </div>
 
@@ -22,12 +26,20 @@
     {% for package in vendor.packages %}
       <div class="card mb-3">
         <div class="card-header d-flex justify-content-between gap-3">
-          <span>{{ package.name }}</span><span>{{ package.price|bdt }}</span>
+          <span>{{ package.name }}</span><span>{{ v.price(package) }}</span>
         </div>
         <div class="card-body">
           {% if package.description %}<p>{{ package.description }}</p>{% endif %}
           <div class="fw-bold">Included:</div>
           <ul class="mb-0">{% for item in package.inclusions %}<li>{{ item.text }}</li>{% endfor %}</ul>
+          {% if package.exclusion_list %}
+            <div class="fw-bold mt-2">Not included:</div>
+            <ul class="mb-0">{% for line in package.exclusion_list %}<li>{{ line }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if package.extra_charge_list %}
+            <div class="fw-bold mt-2">Possible extra charges:</div>
+            <ul class="mb-0">{% for line in package.extra_charge_list %}<li>{{ line }}</li>{% endfor %}</ul>
+          {% endif %}
         </div>
       </div>
     {% else %}
@@ -68,6 +80,34 @@
         <div>City: {{ vendor.city }}</div>
       </div>
     </div>
+
+    <div class="card mt-4">
+      <div class="card-header">Availability</div>
+      <div class="card-body">
+        {% if day %}<p>{{ v.free_tag(vendor, day) }}</p>{% endif %}
+        <form method="get">
+          <label class="form-label" for="date">Check a date</label>
+          <div class="d-flex gap-2">
+            <input class="form-control{% if date_error %} is-invalid{% endif %}" type="date" id="date" name="date" min="{{ today.isoformat() }}" value="{{ day.isoformat() if day else '' }}">
+            <button class="btn" type="submit">Check</button>
+          </div>
+          {% if date_error %}<div class="invalid-feedback d-block">{{ date_error }}</div>{% endif %}
+        </form>
+      </div>
+    </div>
+
+    {% if pins %}
+      <div class="card mt-4">
+        <div class="card-header">Location</div>
+        <div class="card-body">
+          <div id="vendor-map" class="map-box map-small" role="region" aria-label="Map showing {{ vendor.business_name }}"></div>
+          <div class="small text-secondary mt-1"><span class="map-note" hidden>The map picture needs the internet.</span></div>
+          <a class="btn btn-sm mt-2" target="_blank" rel="noopener"
+             href="https://www.google.com/maps/dir/?api=1&destination={{ vendor.latitude }},{{ vendor.longitude }}">Get directions in Google Maps</a>
+        </div>
+      </div>
+      {{ v.pin_data(pins) }}
+    {% endif %}
   </div>
 </div>
 {% endblock %}

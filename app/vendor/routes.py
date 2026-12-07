@@ -5,14 +5,18 @@ from flask_login import current_user
 
 from .. import constants as c
 from ..extensions import db
-from ..models import AddOn, Package, PackageInclusion, PortfolioPhoto, ServiceCategory, VendorProfile, utcnow
+from ..models import (AddOn, Package, PackageInclusion, PortfolioPhoto, ServiceCategory, VendorBookedDate,
+                      VendorProfile, utcnow)
 from ..services.uploads import delete_photo_file, save_photo
-from ..utils import (clean, clean_multiline, is_valid_email, log_activity, normalise_phone,
-                     parse_int, parse_money)
+from ..utils import (clean, clean_multiline, format_date, is_valid_email, log_activity, normalise_phone,
+                     parse_date, parse_int, parse_money, today_bd)
 from . import bp
 
 LICENSE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 /\-]{2,59}$")
 MAX_INCLUSIONS = 30
+# A map pin has to be inside Bangladesh: (lowest, highest) latitude and longitude.
+LATITUDES = (20.5, 26.7)
+LONGITUDES = (88.0, 92.7)
 
 
 def active_categories():
@@ -61,6 +65,22 @@ def read_profile_form(errors, form=None):
     data["contact_email"] = contact_email or None
     data["description"] = clean_multiline(form.get("description"), 2000)
     return data
+
+
+def read_location(errors):
+    """The pin from the map on the edit-profile form. Returns (latitude, longitude), or (None, None) for no pin."""
+    raw = [request.form.get(name, "").strip() for name in ("latitude", "longitude")]
+    if not any(raw):
+        return None, None
+    try:
+        latitude, longitude = (round(float(value), 6) for value in raw)
+    except ValueError:
+        latitude = longitude = None
+    if (latitude is None or not LATITUDES[0] <= latitude <= LATITUDES[1]
+            or not LONGITUDES[0] <= longitude <= LONGITUDES[1]):
+        errors["location"] = "Click the map to put your pin inside Bangladesh, or remove the pin."
+        return None, None
+    return latitude, longitude
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +168,9 @@ def apply_verify():
 @bp.route("/dashboard")
 def dashboard():
     profile = my_profile()
-    return render_template("vendor/dashboard.html", profile=profile,
+    today = today_bd()
+    return render_template("vendor/dashboard.html", profile=profile, today=today,
+                           booked_dates=[row for row in profile.booked_dates if row.date >= today],
                            max_photos=current_app.config["MAX_PORTFOLIO_PHOTOS"])
 
 
@@ -158,6 +180,7 @@ def profile_edit():
     errors = {}
     if request.method == "POST":
         data = read_profile_form(errors)
+        data["latitude"], data["longitude"] = read_location(errors)
         form = dict(request.form)
         if not errors:
             for key, value in data.items():
@@ -168,7 +191,9 @@ def profile_edit():
     else:
         form = {"business_name": profile.business_name, "category_id": str(profile.category_id),
                 "city": profile.city, "contact_phone": profile.contact_phone,
-                "contact_email": profile.contact_email or "", "description": profile.description}
+                "contact_email": profile.contact_email or "", "description": profile.description,
+                "latitude": profile.latitude if profile.is_on_map else "",
+                "longitude": profile.longitude if profile.is_on_map else ""}
 
     # Keep the vendor's current category in the list even if the admin has switched it off.
     categories = active_categories()
@@ -221,11 +246,28 @@ def read_package_form(errors, form=None):
     return name, price, description, inclusions
 
 
+def _lines(name):
+    """A text box with one item per line -> tidy text, without empty lines."""
+    lines = [clean(line, 200) for line in (request.form.get(name) or "").splitlines()]
+    return "\n".join([line for line in lines if line][:MAX_INCLUSIONS])
+
+
+def read_package_details():
+    """The optional parts of the package form: price per guest, what is not included, extra charges."""
+    return {
+        "price_per_guest": request.form.get("price_per_guest") == "1",
+        "exclusions": _lines("exclusions"),
+        "extra_charges": _lines("extra_charges"),
+    }
+
+
 def _package_form_page(package, errors, form=None):
     if form is None and package is not None:
         form = {"name": package.name, "price": f"{package.price:.0f}",
+                "price_per_guest": "1" if package.price_per_guest else "",
                 "description": package.description,
-                "inclusions": "\n".join(i.text for i in package.inclusions)}
+                "inclusions": "\n".join(i.text for i in package.inclusions),
+                "exclusions": package.exclusions, "extra_charges": package.extra_charges}
     return render_template("vendor/package_form.html", package=package, form=form or {}, errors=errors)
 
 
@@ -235,7 +277,8 @@ def package_new():
     if request.method == "POST":
         name, price, description, inclusions = read_package_form(errors)
         if not errors:
-            package = Package(vendor=my_profile(), name=name, price=price, description=description)
+            package = Package(vendor=my_profile(), name=name, price=price, description=description,
+                              **read_package_details())
             package.inclusions = [PackageInclusion(text=text, position=i)
                                   for i, text in enumerate(inclusions)]
             db.session.add(package)
@@ -254,6 +297,8 @@ def package_edit(package_id):
         name, price, description, inclusions = read_package_form(errors)
         if not errors:
             package.name, package.price, package.description = name, price, description
+            for key, value in read_package_details().items():
+                setattr(package, key, value)
             package.inclusions = [PackageInclusion(text=text, position=i)
                                   for i, text in enumerate(inclusions)]
             db.session.commit()
@@ -333,6 +378,36 @@ def addon_delete(addon_id):
     db.session.commit()
     flash(f"Optional service '{name}' deleted.", "success")
     return redirect(url_for("vendor.dashboard"))
+
+
+# ---------------------------------------------------------------------------
+# Booked dates (Module 2, feature 1: couples can search for vendors free on their date)
+# ---------------------------------------------------------------------------
+@bp.route("/booked-dates/add", methods=["POST"])
+def booked_date_add():
+    profile = my_profile()
+    day = parse_date(request.form.get("date"))
+    if day is None or day < today_bd():
+        flash("Choose today or a later date.", "danger")
+    elif not profile.is_free_on(day):
+        flash(f"{format_date(day)} is already marked as booked.", "warning")
+    else:
+        db.session.add(VendorBookedDate(vendor=profile, date=day))
+        db.session.commit()
+        flash(f"{format_date(day)} marked as booked.", "success")
+    return redirect(url_for("vendor.dashboard") + "#booked-dates")
+
+
+@bp.route("/booked-dates/<int:booked_id>/delete", methods=["POST"])
+def booked_date_delete(booked_id):
+    row = db.session.get(VendorBookedDate, booked_id)
+    if row is None or row.vendor_id != my_profile().id:
+        abort(404)
+    day = row.date
+    db.session.delete(row)
+    db.session.commit()
+    flash(f"{format_date(day)} is free again.", "success")
+    return redirect(url_for("vendor.dashboard") + "#booked-dates")
 
 
 # ---------------------------------------------------------------------------

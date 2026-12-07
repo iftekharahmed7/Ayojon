@@ -1,0 +1,44 @@
+{# Small pieces used wherever a vendor is shown.  {% import "main/_vendor_bits.html" as v %} #}
+
+{% macro rating(vendor) -%}
+  {% if vendor.rating_avg is not none %}
+    <span class="rating"><span aria-hidden="true">★</span> {{ "%.1f"|format(vendor.rating_avg) }}<span class="visually-hidden"> out of 5</span></span>
+    <span class="text-secondary">({{ vendor.rating_count }})</span>
+  {%- else %}
+    <span class="text-secondary">Not rated yet</span>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro price(package) -%}
+  {{ package.price|bdt }}{% if package.price_per_guest %} per guest{% endif %}
+{%- endmacro %}
+
+{% macro start_price(vendor) -%}
+  {% if vendor.starting_package %}From <strong>{{ price(vendor.starting_package) }}</strong>
+  {%- else %}<span class="text-secondary">No packages listed yet</span>{% endif %}
+{%- endmacro %}
+
+{% macro free_tag(vendor, day) -%}
+  {% if day %}
+    {% if vendor.is_free_on(day) %}<span class="tag tag-approved">Free on {{ day|datefmt }}</span>
+    {%- else %}<span class="tag tag-overdue">Booked on {{ day|datefmt }}</span>{% endif %}
+  {% endif %}
+{%- endmacro %}
+
+{# "Add to My Wedding" / "Remove" for couples, a log-in link for visitors. #}
+{% macro save_button(vendor, saved, css="btn btn-sm") -%}
+  {% if current_user.is_authenticated and current_user.is_couple %}
+    <form method="post" class="d-inline" action="{{ url_for('couple.my_wedding_remove' if saved else 'couple.my_wedding_add', vendor_id=vendor.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}#vendor-{{ vendor.id }}">
+      <button type="submit" class="{{ css }}{{ ' btn-saved' if saved }}">{{ "Added - remove" if saved else "Add to My Wedding" }}</button>
+    </form>
+  {% elif not current_user.is_authenticated %}
+    <a class="{{ css }}" href="{{ url_for('auth.login', next=request.full_path) }}">Log in to save</a>
+  {% endif %}
+{%- endmacro %}
+
+{# The map data, read by static/js/maps.js #}
+{% macro pin_data(pins) -%}
+  <script type="application/json" id="map-pins">{{ pins|tojson }}</script>
+{%- endmacro %}

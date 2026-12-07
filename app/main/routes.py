@@ -1,11 +1,10 @@
-from flask import abort, current_app, render_template, request, send_from_directory
+from flask import abort, current_app, render_template, send_from_directory
 from flask_login import current_user
 
-from .. import constants as c
 from ..extensions import db
-from ..models import Ceremony, ServiceCategory, User, VendorProfile, WeddingProject
-from ..utils import parse_int
+from ..models import Ceremony, ServiceCategory, VendorProfile, WeddingProject
 from . import bp
+from .search import date_to_check, map_pins, my_wedding_ids, search_page
 
 
 @bp.route("/")
@@ -16,27 +15,8 @@ def home():
 
 @bp.route("/vendors")
 def vendors():
-    """Basic list of approved vendors. Module 2 adds the full search, filters and map."""
-    category_id = parse_int(request.args.get("category"), minimum=1)
-    city = request.args.get("city", "")
-    if city not in c.CITIES:
-        city = ""
-
-    query = (
-        VendorProfile.query.join(User, VendorProfile.user_id == User.id)
-        .filter(VendorProfile.status == c.STATUS_APPROVED, User.active.is_(True))
-    )
-    if category_id:
-        query = query.filter(VendorProfile.category_id == category_id)
-    if city:
-        query = query.filter(VendorProfile.city == city)
-    vendor_list = query.order_by(VendorProfile.business_name).all()
-
-    categories = ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all()
-    return render_template(
-        "main/vendors.html", vendors=vendor_list, categories=categories,
-        category_id=category_id, city=city,
-    )
+    """Module 2, feature 1: vendor search with filters and a map (see search.py)."""
+    return render_template("main/vendors.html", **search_page())
 
 
 @bp.route("/vendors/<int:vendor_id>")
@@ -48,7 +28,12 @@ def vendor_detail(vendor_id):
     # Vendors that are not approved yet are hidden from everyone except themselves and the admin.
     if not visible and not (is_owner or is_admin):
         abort(404)
-    return render_template("main/vendor_detail.html", vendor=vendor, is_owner=is_owner, visible=visible)
+    day, date_error = date_to_check()
+    return render_template(
+        "main/vendor_detail.html", vendor=vendor, is_owner=is_owner, visible=visible,
+        day=day, date_error=date_error, in_my_wedding=vendor.id in my_wedding_ids(),
+        pins=map_pins([vendor], day),
+    )
 
 
 @bp.route("/schedule/<token>")

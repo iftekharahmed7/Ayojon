@@ -1,7 +1,9 @@
 
 {% extends "base.html" %}
+{% import "main/_vendor_bits.html" as v %}
+{% set project = current_user.project %}
 
-{% block title %}Package Comparison Results | Ayyojon{% endblock %}
+{% block title %}Package Comparison Results{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -88,6 +90,28 @@
                             {% endfor %}
                         </tr>
 
+                        <!-- RATING -->
+                        <tr>
+                            <th>Vendor Rating</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {{ v.rating(package.vendor) }}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- AVAILABILITY -->
+                        <tr>
+                            <th>Your Wedding Date</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {{ v.free_tag(package.vendor, project.wedding_date) }}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
                         <!-- PRICE -->
                         <tr>
                             <th>Package Price</th>
@@ -112,6 +136,21 @@
                             </td>
                             {% endfor %}
                         </tr>
+
+                        {% if packages[0].price_per_guest %}
+                        <!-- TOTAL FOR THE GUEST COUNT -->
+                        <tr>
+                            <th>Total For Your Guests</th>
+
+                            {% for package in packages %}
+                            <td>
+                                <strong>{{ (package.price * project.expected_guest_count)|bdt }}</strong>
+                                <br>
+                                <small class="text-muted">{{ project.expected_guest_count }} guests</small>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endif %}
 
                         <!-- DESCRIPTION -->
                         <tr>
@@ -148,6 +187,44 @@
                                     <span class="text-muted">
                                         No inclusions listed by vendor.
                                     </span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- EXCLUSIONS -->
+                        <tr>
+                            <th>Not Included</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {% if package.exclusion_list %}
+                                    <ul class="mb-0 ps-3">
+                                        {% for line in package.exclusion_list %}
+                                        <li class="mb-1">{{ line }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <span class="text-muted">Nothing listed by vendor.</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+
+                        <!-- EXTRA CHARGES -->
+                        <tr>
+                            <th>Possible Extra Charges</th>
+
+                            {% for package in packages %}
+                            <td>
+                                {% if package.extra_charge_list %}
+                                    <ul class="mb-0 ps-3">
+                                        {% for line in package.extra_charge_list %}
+                                        <li class="mb-1">{{ line }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <span class="text-muted">No extra charges listed.</span>
                                 {% endif %}
                             </td>
                             {% endfor %}
@@ -216,13 +293,8 @@
             </li>
 
             <li>
-                Confirm exclusions and additional charges directly
+                Confirm what is not included and any extra charges
                 with the vendor before booking.
-            </li>
-
-            <li>
-                Vendor ratings are not displayed because the current
-                project does not have a rating system.
             </li>
 
             <li>

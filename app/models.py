@@ -114,6 +114,9 @@ class VendorProfile(db.Model):
     # Map position for "Vendor Search & Discovery with Maps". Empty = not on the map.
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
+    # Average stars and number of ratings. Empty / 0 = not rated yet. Module 3 reviews will update these.
+    rating_avg = db.Column(db.Float, nullable=True)
+    rating_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     status = db.Column(db.String(20), nullable=False, default=c.STATUS_DRAFT, index=True)
     rejection_reason = db.Column(db.Text, nullable=True)
@@ -157,6 +160,15 @@ class VendorProfile(db.Model):
         prices = [p.price for p in self.packages]
         return min(prices) if prices else None
 
+    @property
+    def starting_package(self):
+        """The cheapest package, or None."""
+        return min(self.packages, key=lambda package: package.price, default=None)
+
+    @property
+    def is_on_map(self):
+        return self.latitude is not None and self.longitude is not None
+
 
 class Package(db.Model):
     __tablename__ = "packages"
@@ -168,6 +180,9 @@ class Package(db.Model):
     # True for prices per guest (catering): the builder multiplies by the guest count.
     price_per_guest = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     description = db.Column(db.String(500), nullable=False, default="")
+    # Shown in the package comparison, one item per line.
+    exclusions = db.Column(db.Text, nullable=False, default="", server_default="")
+    extra_charges = db.Column(db.Text, nullable=False, default="", server_default="")
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -176,6 +191,14 @@ class Package(db.Model):
         "PackageInclusion", back_populates="package", cascade="all, delete-orphan",
         order_by="PackageInclusion.position",
     )
+
+    @property
+    def exclusion_list(self):
+        return [line for line in self.exclusions.splitlines() if line]
+
+    @property
+    def extra_charge_list(self):
+        return [line for line in self.extra_charges.splitlines() if line]
 
 
 class PackageInclusion(db.Model):

@@ -1,7 +1,7 @@
 
 {% extends "base.html" %}
 
-{% block title %}Package Comparison | Ayyojon{% endblock %}
+{% block title %}Package Comparison{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -244,6 +244,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const countText = document.getElementById("selection-count");
     const warningText = document.getElementById("selection-warning");
     const compareButton = document.getElementById("compare-button");
+
+    // Before a category is chosen there are no packages on the page.
+    if (!compareButton) {
+        return;
+    }
 
     function updateSelection() {
 

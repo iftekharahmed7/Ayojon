@@ -148,3 +148,25 @@ footer.site-footer { border-top: 3px solid var(--ay-ink); margin-top: 3rem; padd
 @media print {
   .ay-nav, footer.site-footer, .no-print { display: none !important; }
 }
+
+/* ---- vendor search and maps (Module 2.1) ---- */
+.ay-nav .nav-link { white-space: nowrap; }
+.rating { font-weight: 700; color: var(--ay-red-dark); }
+.photo-short { aspect-ratio: 5 / 2; }
+.img-ph.photo-short { aspect-ratio: 6 / 1; }
+.btn-saved { --bs-btn-bg: #e4f1e0; }
+.btn-current { --bs-btn-bg: var(--ay-red); --bs-btn-color: #fff; }
+.map-box { border: 2px solid var(--ay-ink); height: 34rem; background: #e8e8e8; font-family: inherit; z-index: 0; }
+.map-small { height: 18rem; }
+.map-sticky { position: sticky; top: 1rem; }
+.leaflet-container { font-family: inherit; font-size: 0.85rem; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { border-radius: 0; }
+.map-pin, .map-cluster, .pin-number {
+  background: var(--ay-red); color: #fff; border: 2px solid var(--ay-ink); font-weight: 700; font-size: 0.8rem;
+  text-align: center; line-height: 24px;
+}
+.map-cluster { background: var(--ay-beige); color: var(--ay-ink); }
+.pin-number { display: inline-block; min-width: 1.75rem; padding: 0 0.2rem; }
+.map-pin-booked { background: #777; }
+legend.form-label { font-size: inherit; float: none; margin-bottom: 0.5rem; }
+@media (max-width: 991.98px) { .map-box { height: 22rem; } .map-sticky { position: static; } }
