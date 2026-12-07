@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Package builder{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Package builder</h1>
+    <div class="text-secondary">Put your own wedding package together and see if it fits your {{ project.total_budget|bdt }} budget.</div>
+  </div>
+  {% if saved|length < limit %}<a class="btn" href="{{ url_for('couple.builder_new') }}">Build a new package</a>{% endif %}
+</div>
+
+<div class="row g-3">
+  {% for custom_package, summary, gone in saved %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100">
+        <div class="card-header"><a href="{{ url_for('couple.builder_view', custom_package_id=custom_package.id) }}">{{ custom_package.name }}</a></div>
+        <div class="card-body d-flex flex-column">
+          <div class="fs-5 fw-bold">{{ summary.total|bdt }}</div>
+          <div class="mb-2">
+            {% if summary.over_budget %}<span class="tag tag-overdue">Over budget</span>{% else %}<span class="tag tag-approved">Within budget</span>{% endif %}
+            {% if gone %}<span class="tag tag-pending">Needs a change</span>{% endif %}
+          </div>
+          <ul class="mb-2">{% for line in summary.lines %}<li>{{ line.category }}: {{ line.package.vendor }}</li>{% endfor %}</ul>
+          <div class="small text-secondary mb-3">Saved {{ custom_package.updated_at|datetimefmt }}</div>
+          <div class="d-flex flex-wrap gap-2 mt-auto">
+            <a class="btn btn-sm" href="{{ url_for('couple.builder_view', custom_package_id=custom_package.id) }}">Open</a>
+            <a class="btn btn-sm" href="{{ url_for('couple.builder_edit', custom_package_id=custom_package.id) }}">Edit</a>
+            {{ f.post_button(url_for('couple.builder_delete', custom_package_id=custom_package.id), "Delete",
+                             confirm="Delete the package '" ~ custom_package.name ~ "'?", css="btn btn-sm btn-danger-box") }}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12"><div class="alert alert-info">You have not built a package yet. Click "Build a new package" to start.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

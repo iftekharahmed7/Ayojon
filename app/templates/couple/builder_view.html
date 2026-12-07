@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}{{ custom_package.name }}{% endblock %}
+{% block content %}
+<p class="no-print"><a href="{{ url_for('couple.builder') }}">All my packages</a></p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">{{ custom_package.name }}</h1>
+    <div class="text-secondary">{{ project.title }}, {{ project.wedding_date|datefmt(weekday=true) }}, {{ project.expected_guest_count }} guests</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <a class="btn" href="{{ url_for('couple.builder_edit', custom_package_id=custom_package.id) }}">Edit</a>
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+    {{ f.post_button(url_for('couple.builder_delete', custom_package_id=custom_package.id), "Delete",
+                     confirm="Delete the package '" ~ custom_package.name ~ "'?", css="btn btn-danger-box") }}
+  </div>
+</div>
+
+{% if gone %}
+  <div class="alert alert-warning">No longer available, so not in the total: {{ gone|join(", ") }}. Edit the package to choose something else.</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="table-box"><div class="table-responsive"><table class="table">
+      <thead><tr><th scope="col">Category</th><th scope="col">What you chose</th><th scope="col" class="text-end">Cost</th></tr></thead>
+      <tbody>
+        {% for line in summary.lines %}
+          <tr>
+            <th scope="row">{{ line.category }}</th>
+            <td><strong>{{ line.package.name }}</strong>, {{ line.package.vendor }}
+              <ul class="small mb-0">{% for text in line.package.inclusions %}<li>{{ text }}</li>{% endfor %}</ul></td>
+            <td class="text-end text-nowrap">{{ line.package.cost_for_you|bdt }}</td>
+          </tr>
+          {% for addon in line.addons %}
+            <tr><td></td><td>+ {{ addon.name }}</td><td class="text-end text-nowrap">{{ addon.price|bdt }}</td></tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="3">Nothing chosen. Edit the package to choose vendors.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Total</div>
+      <div class="card-body">{% include "couple/_builder_summary.html" %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

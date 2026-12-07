@@ -40,6 +40,9 @@
             <div class="fw-bold mt-2">Possible extra charges:</div>
             <ul class="mb-0">{% for line in package.extra_charge_list %}<li>{{ line }}</li>{% endfor %}</ul>
           {% endif %}
+          {% if visible and current_user.is_authenticated and current_user.is_couple %}
+            <a class="btn btn-sm mt-3" href="{{ url_for('couple.builder_new', package=package.id) }}">Use in my package</a>
+          {% endif %}
         </div>
       </div>
     {% else %}

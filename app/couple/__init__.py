@@ -6,6 +6,7 @@ One file per feature so each teammate can work without touching the others:
     guests.py              1.3 Guest List Management
     ceremonies.py          1.4 Ceremony Templates & Timeline
     my_wedding.py          2.1 Vendor Search & Discovery: the saved vendors
+    builder.py             2.2 Custom Package Builder
     package_comparison.py  2.3 Package Comparison
     chat.py                2.4 AI Wedding Chatbot
 """
@@ -35,4 +36,4 @@ def current_project():
 
 
 # Every file with pages must be listed here, or its pages do not exist.
-from . import ceremonies, chat, checklist, guests, my_wedding, package_comparison, project  # noqa: E402,F401
+from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, project  # noqa: E402,F401

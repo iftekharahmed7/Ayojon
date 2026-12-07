@@ -15,11 +15,14 @@ SQLite in development, PostgreSQL in production.
 | Module 1.2: Wedding Project Setup & Auto Checklist | Done | `app/couple/project.py`, `app/couple/checklist.py`, `app/services/checklist.py` |
 | Module 1.3: Guest List Management | Done | `app/couple/guests.py` |
 | Module 1.4: Ceremony Templates & Timeline | Done | `app/couple/ceremonies.py` |
-| Module 2 and Module 3 | Not started | see "Where the next features go" |
+| Module 2.1: Vendor Search & Discovery with Maps | Done | `app/main/search.py`, `app/couple/my_wedding.py`, `app/static/js/maps.js`, `app/api/search.py` |
+| Module 2.2: Custom Package Builder | Done | `app/couple/builder.py`, `app/api/builder.py` |
+| Module 2.3: Package Comparison | Done | `app/couple/package_comparison.py` |
+| Module 2.4: AI Wedding Chatbot | Done (needs `GEMINI_API_KEY` in `.env`) | `app/couple/chat.py`, `app/services/ai_chat.py` |
+| Module 3 | Not started | see "Where the next features go" |
 
 Extra pieces that the requirements imply:
 
-- `/vendors` is a basic list of approved vendors (category and city filter). Module 2.1 replaces it with full search and the map.
 - The admin can edit the checklist task templates and wedding function templates ("common templates").
 - The timeline has a view-only family link, so both families can see the schedule without an account.
 - The admin settings page already stores the commission rate and plan prices for Module 3.
@@ -74,7 +77,7 @@ To make a real admin: `flask create-admin`
 pytest
 ```
 
-53 tests cover every feature above, including who is allowed to see what.
+The tests cover every feature above, including who is allowed to see what.
 
 ## Project layout
 
@@ -128,9 +131,6 @@ One person should create migrations at a time. Two migrations made from the same
 
 | Feature | Suggested place |
 | --- | --- |
-| 2.1 Vendor search + maps | extend `app/main/routes.py` `vendors()` |
-| 2.2 Custom package builder, 2.3 comparison | new files in `app/couple/` |
-| 2.4 AI chatbot | new blueprint `app/chat/` |
 | 3 Quotes, messaging, bookings, availability | new blueprint `app/bookings/` (couple and vendor routes) |
 | 3 Payments + commission ledger | new blueprint `app/payments/`; read the rate with `get_setting("commission_rate")` |
 | 3 Vendor plans | `app/vendor/`; prices from `get_setting("plan_price_standard")` |

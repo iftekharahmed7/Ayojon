@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% import "main/_vendor_bits.html" as v %}
+{% block title %}{{ "Edit package" if custom_package else "Build a package" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit your package" if custom_package else "Build your own package" }}</h1>
+<p class="text-secondary">Choose one package in each category you need. Prices per guest are worked out for {{ project.expected_guest_count }} guests.</p>
+
+{% if not groups %}
+  <div class="alert alert-info">No vendors have listed packages yet. Please check back soon.</div>
+{% else %}
+<form method="post" novalidate hx-post="{{ url_for('couple.builder_preview') }}" hx-trigger="input delay:250ms"
+      hx-target="#builder-summary" hx-swap="innerHTML" hx-sync="this:replace">
+  {{ f.csrf() }}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        {% for group in groups %}<a class="tag text-decoration-none" href="#category-{{ group.category.id }}">{{ group.category.name }}</a>{% endfor %}
+      </div>
+
+      {% for group in groups %}
+        {% set cid = group.category.id %}
+        {% set chosen = choices.packages.get(cid) %}
+        <fieldset class="card mb-4" id="category-{{ cid }}">
+          <legend class="card-header mb-0 fs-6">{{ group.category.name }}</legend>
+          <div class="card-body">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-sm-6"><label for="budget_{{ cid }}">Your budget for this (optional)</label></div>
+              <div class="col-sm-6">
+                <input class="form-control{% if errors.get('budget_' ~ cid) %} is-invalid{% endif %}" type="text" inputmode="numeric" id="budget_{{ cid }}" name="budget_{{ cid }}" maxlength="14" value="{{ choices.budgets.get(cid, '') }}" placeholder="Taka">
+                {% if errors.get('budget_' ~ cid) %}<div class="invalid-feedback d-block">{{ errors['budget_' ~ cid] }}</div>{% endif %}
+              </div>
+            </div>
+
+            {% for row in group.vendors %}
+              <div class="builder-vendor">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+                  <span><a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=row.vendor.id) }}" target="_blank">{{ row.vendor.business_name }}</a>
+                    <span class="small">{{ row.vendor.city }}, {{ v.rating(row.vendor) }}</span></span>
+                  <span>
+                    {% if row.saved %}<span class="tag">In My Wedding</span>{% endif %}
+                    {% if not row.free %}<span class="tag tag-overdue">Booked on your date</span>{% endif %}
+                  </span>
+                </div>
+                {% for package, cost in row.packages %}
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="package_{{ cid }}" id="package-{{ package.id }}" value="{{ package.id }}"{% if package.id == chosen %} checked{% endif %}>
+                    <label class="form-check-label d-flex justify-content-between gap-3" for="package-{{ package.id }}">
+                      <span>{{ package.name }}</span>
+                      <span class="text-end"><strong>{{ cost|bdt }}</strong>{% if package.price_per_guest %}<br><span class="small text-secondary">{{ package.price|bdt }} per guest</span>{% endif %}</span>
+                    </label>
+                    <details class="small"><summary>What is included</summary>
+                      <ul class="mb-1">{% for item in package.inclusions %}<li>{{ item.text }}</li>{% endfor %}</ul>
+                    </details>
+                  </div>
+                {% endfor %}
+                {% if row.vendor.addons %}
+                  <div class="builder-addons">
+                    <div class="fw-bold small">Optional services</div>
+                    {% for addon in row.vendor.addons %}
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="addon" id="addon-{{ addon.id }}" value="{{ addon.id }}"{% if addon.id in choices.addons %} checked{% endif %}>
+                        <label class="form-check-label d-flex justify-content-between gap-3" for="addon-{{ addon.id }}"><span>{{ addon.name }}</span><span>+ {{ addon.price|bdt }}</span></label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <div class="form-check mt-3">
+              <input class="form-check-input" type="radio" name="package_{{ cid }}" id="package-none-{{ cid }}" value=""{% if not chosen %} checked{% endif %}>
+              <label class="form-check-label" for="package-none-{{ cid }}">Nothing from this category</label>
+            </div>
+          </div>
+        </fieldset>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card builder-sticky">
+        <div class="card-header">Your package</div>
+        <div class="card-body">
+          <div id="builder-summary" aria-live="polite">{% include "couple/_builder_summary.html" %}</div>
+          <label class="form-label mt-2" for="name">Name of this package</label>
+          <input class="form-control mb-3" type="text" id="name" name="name" maxlength="120" value="{{ choices.name }}" placeholder="My custom package">
+          <button class="btn" type="submit">{{ "Save changes" if custom_package else "Save package" }}</button>
+          <a class="ms-3" href="{{ url_for('couple.builder_view', custom_package_id=custom_package.id) if custom_package else url_for('couple.builder') }}">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
