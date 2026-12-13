@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% import "_booking_bits.html" as bits %}
+{% block title %}Booking requests{% endblock %}
+
+{% macro request_card(row) %}
+  <div class="card mb-3" id="request-{{ row.id }}">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+      <span>{{ row.service_date|datefmt(weekday=true) }}</span>
+      {{ bits.status_tag(row) }}
+    </div>
+    <div class="card-body">
+      <div><strong>{{ row.project.title }}</strong>
+        <span class="text-secondary">&middot; {{ row.project.city }}, wedding day {{ row.project.wedding_date|datefmt }}</span></div>
+      <div>{{ bits.what(row) }}</div>
+      {% if row.message %}<div class="pre-line small mt-1">Message: {{ row.message }}</div>{% endif %}
+      {% if row.vendor_note %}<div class="pre-line small text-secondary mt-1">Your note: {{ row.vendor_note }}</div>{% endif %}
+
+      {% if row.status == "pending" %}
+        {% if taken.get(row.id) %}
+          <div class="alert alert-warning mt-2 mb-2">You are not free on this date any more (another booking or a blocked date).
+            You can suggest another date or decline.</div>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% if not taken.get(row.id) %}
+            {{ f.post_button(url_for('vendor.booking_accept', booking_id=row.id), "Accept", css="btn btn-sm") }}
+          {% endif %}
+        </div>
+        <details class="mt-2">
+          <summary>Suggest another date</summary>
+          <form method="post" action="{{ url_for('vendor.booking_propose', booking_id=row.id) }}" class="mt-2">
+            {{ f.csrf() }}
+            <label class="form-label" for="alt-{{ row.id }}">Date you can offer</label>
+            <input class="form-control mb-2" type="date" id="alt-{{ row.id }}" name="date" min="{{ today.isoformat() }}" required>
+            <label class="form-label" for="alt-note-{{ row.id }}">Note (optional)</label>
+            <textarea class="form-control mb-2" id="alt-note-{{ row.id }}" name="note" rows="2" maxlength="500"></textarea>
+            <button class="btn btn-sm" type="submit">Send suggestion</button>
+          </form>
+        </details>
+        <details class="mt-2">
+          <summary>Decline</summary>
+          <form method="post" action="{{ url_for('vendor.booking_decline', booking_id=row.id) }}" class="mt-2"
+                data-confirm="Decline this request?">
+            {{ f.csrf() }}
+            <label class="form-label" for="note-{{ row.id }}">Reason (optional)</label>
+            <textarea class="form-control mb-2" id="note-{{ row.id }}" name="note" rows="2" maxlength="500"></textarea>
+            <button class="btn btn-sm btn-danger-box" type="submit">Decline request</button>
+          </form>
+        </details>
+      {% elif row.status == "alternative_proposed" %}
+        <div class="small mt-2">You suggested <strong>{{ row.alternative_date|datefmt(weekday=true) }}</strong>. Waiting for the couple.</div>
+      {% elif row.status == "accepted" %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% if row.service_date <= today %}
+            {{ f.post_button(url_for('vendor.booking_complete', booking_id=row.id), "Mark completed", css="btn btn-sm") }}
+          {% else %}
+            <span class="small text-secondary align-self-center">You can mark it completed from {{ row.service_date|datefmt }}.</span>
+          {% endif %}
+          {{ f.post_button(url_for('vendor.booking_cancel', booking_id=row.id), "Cancel booking",
+                           confirm="Cancel this booking? The date will be free again.", css="btn btn-sm btn-danger-box") }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Booking requests</h1>
+    <div class="text-secondary">Requests from couples, in date order. Accepted bookings block the date on your calendar.</div>
+  </div>
+  <a class="btn" href="{{ url_for('vendor.calendar') }}">Open my calendar</a>
+</div>
+
+<h2 class="mb-3">Waiting for your answer ({{ pending|length }})</h2>
+{% for row in pending %}{{ request_card(row) }}
+{% else %}<p class="text-secondary">No new requests right now.</p>{% endfor %}
+
+{% if waiting %}
+  <h2 class="mb-3 mt-4">Waiting for the couple ({{ waiting|length }})</h2>
+  {% for row in waiting %}{{ request_card(row) }}{% endfor %}
+{% endif %}
+
+<h2 class="mb-3 mt-4">Accepted bookings ({{ accepted|length }})</h2>
+{% for row in accepted %}{{ request_card(row) }}
+{% else %}<p class="text-secondary">No accepted bookings yet.</p>{% endfor %}
+
+{% if closed %}
+  <h2 class="mb-3 mt-4">Finished</h2>
+  {% for row in closed %}{{ request_card(row) }}{% endfor %}
+{% endif %}
+{% endblock %}
