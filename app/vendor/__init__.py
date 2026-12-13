@@ -26,4 +26,4 @@ def vendors_only():
     return None
 
 
-from . import routes  # noqa: E402,F401
+from . import bookings, routes  # noqa: E402,F401
