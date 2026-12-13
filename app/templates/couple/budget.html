@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Budget optimiser{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/module3.css') }}">
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Budget optimiser</h1>
+    <div class="text-secondary">See where your money is going, then try changes in a what-if scenario before you commit.</div>
+  </div>
+  <a class="btn" href="{{ url_for('couple.builder') }}">Custom package builder</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ project.total_budget|bdt }}</div><div class="lbl">total wedding budget</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ overview.planned|bdt }}</div>
+    <div class="lbl">planned in categories{% if overview.unplanned >= 0 %} ({{ overview.unplanned|bdt }} not planned yet){% else %} (over the total by {{ (-overview.unplanned)|bdt }}){% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ overview.actual|bdt }}</div>
+    <div class="lbl">booked so far (accepted bookings)</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ overview.left_of_total|bdt }}</div>
+    <div class="lbl">of the total not booked yet</div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Budget by category</span>
+    {% if plans %}
+      <form method="get" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0 fw-normal small" for="plan-select">Plan:</label>
+        <select class="form-select form-select-sm" id="plan-select" name="plan" onchange="this.form.submit()">
+          {% for row in plans %}<option value="{{ row.id }}"{% if plan and plan.id == row.id %} selected{% endif %}>{{ row.name }}</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-sm" type="submit">Show</button></noscript>
+      </form>
+    {% endif %}
+  </div>
+  <div class="table-box border-0">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr><th scope="col">Category</th><th scope="col" class="text-end">Planned</th><th scope="col" class="text-end">Package estimate</th>
+            <th scope="col" class="text-end">Booked</th><th scope="col" class="text-end">Left</th><th scope="col">Used</th></tr>
+      </thead>
+      <tbody>
+        {% for row in overview.rows %}
+          <tr>
+            <th scope="row" class="fw-normal">{{ row.category.name }}</th>
+            <td class="bud-num">{{ row.planned|bdt if row.planned else "-" }}</td>
+            <td class="bud-num">{{ row.estimate|bdt if row.estimate else "-" }}</td>
+            <td class="bud-num">{{ row.actual|bdt if row.actual else "-" }}</td>
+            <td class="bud-num{% if row.over %} text-over fw-bold{% endif %}">{% if row.planned or row.actual %}{{ row.left|bdt }}{% else %}-{% endif %}</td>
+            <td>
+              {% if row.planned or row.actual %}
+                <div class="bud-bar{% if row.over %} bud-over{% endif %}" role="progressbar" aria-label="{{ row.category.name }} used"
+                     aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ row.percent }}%"></span></div>
+                {% if row.over %}<div class="small text-over fw-bold">{% if row.planned %}Over budget{% else %}No budget set{% endif %}</div>{% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold"><th scope="row">Total</th><td class="bud-num">{{ overview.planned|bdt }}</td><td class="bud-num">{{ overview.estimate|bdt }}</td>
+            <td class="bud-num">{{ overview.actual|bdt }}</td><td class="bud-num">{{ (overview.planned - overview.actual)|bdt }}</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="card-body small text-secondary">
+    <strong>Planned</strong> is the category budget in {% if plan %}your plan "{{ plan.name }}"{% else %}a saved custom package (you have none yet; applying a scenario creates one){% endif %}.
+    <strong>Package estimate</strong> is what the vendor packages you chose there add up to.
+    <strong>Booked</strong> counts bookings a vendor accepted (see <a href="{{ url_for('couple.bookings') }}">My bookings</a>); a booking made without a package has no price yet.
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card" id="whatif">
+      <div class="card-header">What-if scenario{% if loaded %}: {{ loaded.name }}{% endif %}</div>
+      <div class="card-body">
+        <p class="text-secondary">Change the total or move money between categories. Your real budget stays the same until you apply a saved scenario.</p>
+        <form method="post" action="{{ url_for('couple.budget_whatif') }}" novalidate
+              hx-post="{{ url_for('couple.budget_preview') }}" hx-trigger="input delay:250ms"
+              hx-target="#whatif-result" hx-swap="innerHTML" hx-sync="this:replace">
+          {{ f.csrf() }}
+          <input type="hidden" name="plan" value="{{ plan.id if plan else '' }}">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">{{ f.input("name", "Scenario name", draft, errors, maxlength=120, extra='placeholder="For example: Smaller reception"') }}</div>
+            <div class="col-md-6">{{ f.input("total_budget", "Total budget (BDT)", draft, errors, required=true, maxlength=20, extra='inputmode="decimal"') }}</div>
+          </div>
+
+          <div class="table-box mb-3 bud-grid">
+            <table class="table mb-0 align-middle">
+              <thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Now</th><th scope="col" class="text-end">What-if amount</th></tr></thead>
+              <tbody>
+                {% for row in overview.rows %}
+                  <tr>
+                    <th scope="row" class="fw-normal"><label for="amount_{{ row.category.id }}">{{ row.category.name }}</label></th>
+                    <td class="bud-num">{{ row.planned|bdt if row.planned else "-" }}</td>
+                    <td>
+                      <input class="form-control{% if errors.get('amount_' ~ row.category.id) %} is-invalid{% endif %}" type="text" inputmode="decimal"
+                             id="amount_{{ row.category.id }}" name="amount_{{ row.category.id }}" maxlength="20" placeholder="0"
+                             value="{{ draft.get('amount_' ~ row.category.id, '') }}">
+                      {% if errors.get('amount_' ~ row.category.id) %}<div class="invalid-feedback d-block text-end">{{ errors['amount_' ~ row.category.id] }}</div>{% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button class="btn btn-sm mb-4" type="submit" name="action" value="preview">Update numbers</button>
+
+          <div class="bud-tools mb-4">
+            <div class="fw-bold mb-2">Quick changes</div>
+            <div class="row g-2 align-items-end mb-3">
+              <div class="col-sm-4">
+                <label class="form-label" for="reduce_percent">Reduce the total by (%)</label>
+                <input class="form-control" type="text" inputmode="decimal" id="reduce_percent" name="reduce_percent" maxlength="5" placeholder="10">
+              </div>
+              <div class="col-sm-5">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="reduce_scale" name="reduce_scale" value="1" checked>
+                  <label class="form-check-label" for="reduce_scale">Reduce every category by the same percent</label>
+                </div>
+              </div>
+              <div class="col-sm-3"><button class="btn btn-sm" type="submit" name="action" value="reduce">Reduce</button></div>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-4">
+                <label class="form-label" for="move_from">Move money from</label>
+                <select class="form-select" id="move_from" name="move_from">
+                  {% for row in overview.rows %}<option value="{{ row.category.id }}">{{ row.category.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label" for="move_to">to</label>
+                <select class="form-select" id="move_to" name="move_to">
+                  {% for row in overview.rows %}<option value="{{ row.category.id }}"{% if loop.index == 2 %} selected{% endif %}>{{ row.category.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label" for="move_amount">Amount (BDT)</label>
+                <input class="form-control" type="text" inputmode="decimal" id="move_amount" name="move_amount" maxlength="20" placeholder="50000">
+              </div>
+              <div class="col-sm-2"><button class="btn btn-sm" type="submit" name="action" value="move">Move</button></div>
+            </div>
+          </div>
+
+          <div id="whatif-result" aria-live="polite">{% include "couple/_budget_result.html" %}</div>
+
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn" type="submit" name="action" value="save">Save scenario</button>
+            <button class="btn" type="submit" name="action" value="reset" formnovalidate>Start again from my real budget</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Saved scenarios ({{ scenarios|length }} of {{ max_scenarios }})</div>
+      <div class="card-body">
+        {% for scenario in scenarios %}
+          <div class="{% if not loop.last %}border-bottom border-2 pb-3 mb-3{% endif %}">
+            <div class="fw-bold">{{ scenario.name }}
+              {% if scenario.status == "applied" %}<span class="tag tag-approved">Applied</span>{% endif %}</div>
+            <div class="small">Total {{ scenario.total_budget|bdt }}, categories {{ scenario.allocated|bdt }}</div>
+            <div class="small text-secondary mb-2">Saved {{ scenario.created_at|datetimefmt }}</div>
+            <a class="btn btn-sm" href="{{ url_for('couple.budget', scenario=scenario.id, plan=plan.id if plan else none) }}#whatif">Open</a>
+            {{ f.post_button(url_for('couple.budget_scenario_apply', scenario_id=scenario.id), "Apply",
+                             confirm="Make '" ~ scenario.name ~ "' your real budget? This changes your wedding budget and category budgets.",
+                             css="btn btn-sm", fields={"plan": plan.id if plan else ""}) }}
+            {{ f.post_button(url_for('couple.budget_scenario_delete', scenario_id=scenario.id), "Discard",
+                             confirm="Discard the scenario '" ~ scenario.name ~ "'?", css="btn btn-sm btn-danger-box") }}
+          </div>
+        {% else %}
+          <p class="mb-0 text-secondary">No scenarios yet. Change some numbers on the left and choose <strong>Save scenario</strong>.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
