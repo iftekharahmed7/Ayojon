@@ -36,4 +36,4 @@ def current_project():
 
 
 # Every file with pages must be listed here, or its pages do not exist.
-from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, project  # noqa: E402,F401
+from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, bookings, budget, project  # noqa: E402,F401
