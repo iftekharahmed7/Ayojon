@@ -42,6 +42,7 @@
           {% endif %}
           {% if visible and current_user.is_authenticated and current_user.is_couple %}
             <a class="btn btn-sm mt-3" href="{{ url_for('couple.builder_new', package=package.id) }}">Use in my package</a>
+            <a class="btn btn-sm mt-3" href="{{ url_for('couple.booking_new', vendor_id=vendor.id, package=package.id, date=day.isoformat() if day else none) }}">Request booking</a>
           {% endif %}
         </div>
       </div>
@@ -96,6 +97,11 @@
           </div>
           {% if date_error %}<div class="invalid-feedback d-block">{{ date_error }}</div>{% endif %}
         </form>
+        
+        {% if visible and current_user.is_authenticated and current_user.is_couple %}
+          <a class="btn mt-3" href="{{ url_for('couple.booking_new', vendor_id=vendor.id, date=day.isoformat() if day else none) }}">Request a booking</a>
+        {% endif %}
+        
       </div>
     </div>
 
