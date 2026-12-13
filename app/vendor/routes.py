@@ -7,6 +7,8 @@ from .. import constants as c
 from ..extensions import db
 from ..models import (AddOn, Package, PackageInclusion, PortfolioPhoto, ServiceCategory, VendorBookedDate,
                       VendorProfile, utcnow)
+from ..services.bookings import holding_booking
+
 from ..services.uploads import delete_photo_file, save_photo
 from ..utils import (clean, clean_multiline, format_date, is_valid_email, log_activity, normalise_phone,
                      parse_date, parse_int, parse_money, today_bd)
@@ -404,6 +406,11 @@ def booked_date_delete(booked_id):
     if row is None or row.vendor_id != my_profile().id:
         abort(404)
     day = row.date
+  
+    if holding_booking(row.vendor_id, day) is not None:
+      flash(f"{format_date(day)} belongs to an accepted booking. Cancel the booking on the Requests page to free it.", "warning")
+      return redirect(url_for("vendor.dashboard") + "#booked-dates")
+      
     db.session.delete(row)
     db.session.commit()
     flash(f"{format_date(day)} is free again.", "success")

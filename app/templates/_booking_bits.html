@@ -1,0 +1,11 @@
+{# Small pieces shared by the couple and vendor booking pages. #}
+
+{% macro status_tag(booking) -%}
+  <span class="tag {{ booking.status_tag }}">{{ booking.status_label }}</span>
+{%- endmacro %}
+
+{# One line about what was asked: package, cost, guests. #}
+{% macro what(booking) -%}
+  {% if booking.package_name %}{{ booking.package_name }}{% if booking.estimated_cost is not none %} ({{ booking.estimated_cost|bdt }}){% endif %}{% else %}No package chosen{% endif %}
+  <span class="text-secondary">&middot; {{ booking.guest_count }} guests</span>
+{%- endmacro %}

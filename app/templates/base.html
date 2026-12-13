@@ -13,10 +13,11 @@
 <a class="visually-hidden-focusable" href="#main">Skip to content</a>
 
 {% set ep = request.endpoint or "" %}
-{% macro nav_link(endpoint, label, match=None) -%}
+{% macro nav_link(endpoint, label, match=None, skip=None) -%}
+  {% set on = ep.startswith(match or endpoint) and not (skip and ep.startswith(skip)) %}
   <li class="nav-item">
-    <a class="nav-link{% if ep.startswith(match or endpoint) %} active{% endif %}"
-       {% if ep.startswith(match or endpoint) %}aria-current="page"{% endif %}
+    <a class="nav-link{% if on %} active{% endif %}"
+       {% if on %}aria-current="page"{% endif %}
        href="{{ url_for(endpoint) }}">{{ label }}</a>
   </li>
 {%- endmacro %}
@@ -39,9 +40,17 @@
           {{ nav_link("couple.my_wedding", "My Wedding") }}
           {{ nav_link("couple.builder", "Builder") }}
           {{ nav_link("couple.package_comparison", "Compare") }}
+        
+          {{ nav_link("couple.bookings", "Bookings", "couple.booking") }}
+          {{ nav_link("couple.budget", "Budget") }}
+        
           {{ nav_link("couple.chat", "AI Planner") }}
         {% elif current_user.is_authenticated and current_user.is_vendor %}
-          {{ nav_link("vendor.home", "My business", "vendor.") }}
+        
+          {{ nav_link("vendor.home", "My business", "vendor.", ("vendor.booking", "vendor.calendar")) }}
+          {{ nav_link("vendor.booking_requests", "Requests", "vendor.booking") }}
+          {{ nav_link("vendor.calendar", "Calendar", "vendor.calendar") }}
+        
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
         {% elif current_user.is_authenticated and current_user.is_admin %}
           {{ nav_link("admin.dashboard", "Overview") }}

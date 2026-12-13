@@ -1,0 +1,26 @@
+/* Module 3, feature 4: availability calendar and budget optimiser. Uses the colours from style.css. */
+
+/* ----- vendor calendar ----- */
+.cal-legend .tag { margin-right: 0.25rem; }
+.cal-wrap { overflow-x: auto; }
+.cal { width: 100%; min-width: 42rem; table-layout: fixed; border-collapse: collapse; }
+.cal th { background: var(--ay-beige); border-bottom: 2px solid var(--ay-ink); padding: 0.4rem; text-align: center; }
+.cal td { border: 1px solid var(--ay-ink); height: 6.2rem; padding: 0.3rem 0.4rem; vertical-align: top; background: #fff; }
+.cal-num { font-weight: 700; }
+.cal-other { background: #f4f1ea; color: var(--ay-muted); }
+.cal-past { background: #f1f1f1; color: var(--ay-muted); }
+.cal-today { outline: 3px solid var(--ay-red); outline-offset: -3px; }
+.cal-chip { display: inline-block; margin-top: 0.15rem; text-decoration: none; color: var(--ay-ink); }
+.cal-who { overflow-wrap: anywhere; line-height: 1.2; }
+.cal-free { margin: 0; }
+.cal-free .btn-link-plain, .cal td .btn-link-plain { padding: 0; }
+
+/* ----- budget optimiser ----- */
+.bud-bar { border: 2px solid var(--ay-ink); height: 0.9rem; background: #fff; min-width: 6rem; }
+.bud-bar > span { display: block; height: 100%; background: var(--ay-red); }
+.bud-bar.bud-over > span { background: var(--ay-red-dark); }
+.bud-num { white-space: nowrap; text-align: right; }
+.bud-up { color: #1d6b2f; font-weight: 700; }
+.bud-down { color: var(--ay-red-dark); font-weight: 700; }
+.bud-grid input[type="number"], .bud-grid input[type="text"] { max-width: 11rem; margin-left: auto; text-align: right; }
+.bud-tools { border: 2px solid var(--ay-ink); padding: 0.75rem; background: #faf5e6; }

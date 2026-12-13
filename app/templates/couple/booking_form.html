@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Request a booking{% endblock %}
+{% block content %}
+<h1 class="mb-1">Request a booking</h1>
+<p class="text-secondary">Send {{ vendor.business_name }} the date you need. They can accept, decline or suggest another date.</p>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Your request</div>
+      <div class="card-body">
+        {% if errors.get("form") %}<div class="alert alert-danger" role="alert">{{ errors["form"] }}</div>{% endif %}
+        <form method="post" action="{{ url_for('couple.booking_new') }}" novalidate>
+          {{ f.csrf() }}
+          <input type="hidden" name="vendor_id" value="{{ vendor.id }}">
+          {{ f.input("date", "Date you need them", form, errors, type="date", required=true,
+                     extra='min="' ~ today.isoformat() ~ '"') }}
+          {{ f.input("guests", "Number of guests", form, errors, type="number", required=true,
+                     help="Per-guest prices (like catering) are worked out from this number.",
+                     extra='min="1" max="5000"') }}
+          {{ f.select("package", "Package (optional)",
+                      package_options,
+                      form, errors, placeholder="No package yet, just ask") }}
+          {{ f.textarea("message", "Message to the vendor (optional)", form, errors, rows=4, maxlength=max_message,
+                        help="For example the venue, the time, or anything special you need.") }}
+          <button class="btn" type="submit">Send request</button>
+          <a class="btn" href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">Back to {{ vendor.business_name }}</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">{{ vendor.business_name }}</div>
+      <div class="card-body">
+        <span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span>
+        <p class="mt-3 mb-1 fw-bold">Packages</p>
+        <ul class="mb-0">
+          {% for package in vendor.packages %}
+            <li>{{ package.name }}: {{ package.price|bdt }}{% if package.price_per_guest %} per guest{% endif %}</li>
+          {% else %}
+            <li class="text-secondary">No packages listed yet.</li>
+          {% endfor %}
+        </ul>
+        <p class="small text-secondary mt-3 mb-0">Your wedding: {{ project.title }}, {{ project.wedding_date|datefmt(weekday=true) }}.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

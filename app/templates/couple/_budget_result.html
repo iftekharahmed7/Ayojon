@@ -1,0 +1,38 @@
+{# The what-if draft next to the real budget. Needs: result (or none), errors, project. HTMX redraws it after every change. #}
+{% if result is none %}
+  <div class="alert alert-warning py-2 mb-0">Fix the numbers marked in red to see the comparison.</div>
+{% else %}
+  <div class="table-box">
+    <table class="table mb-0 align-middle">
+      <thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Now</th><th scope="col" class="text-end">What-if</th><th scope="col" class="text-end">Change</th></tr></thead>
+      <tbody>
+        {% for row in result.rows %}
+          {% if row.current or row.draft %}
+            <tr>
+              <th scope="row" class="fw-normal">{{ row.category.name }}</th>
+              <td class="bud-num">{{ row.current|bdt if row.current else "-" }}</td>
+              <td class="bud-num">{{ row.draft|bdt if row.draft else "-" }}</td>
+              <td class="bud-num{% if row.delta > 0 %} bud-up{% elif row.delta < 0 %} bud-down{% endif %}">
+                {% if row.delta > 0 %}+{{ row.delta|bdt }}{% elif row.delta < 0 %}{{ row.delta|bdt }}{% else %}-{% endif %}</td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold"><th scope="row">Total budget</th><td class="bud-num">{{ result.current_total|bdt }}</td><td class="bud-num">{{ result.draft_total|bdt }}</td>
+          <td class="bud-num{% if result.total_delta > 0 %} bud-up{% elif result.total_delta < 0 %} bud-down{% endif %}">
+            {% if result.total_delta > 0 %}+{{ result.total_delta|bdt }}{% elif result.total_delta < 0 %}{{ result.total_delta|bdt }}{% else %}-{% endif %}</td></tr>
+        <tr><th scope="row" class="fw-normal">Planned in categories</th><td class="bud-num">{{ result.allocated_current|bdt }}</td><td class="bud-num">{{ result.allocated_draft|bdt }}</td><td></td></tr>
+        <tr><th scope="row" class="fw-normal">Not planned yet</th><td class="bud-num">{{ result.free_current|bdt }}</td><td class="bud-num{% if result.free_draft < 0 %} text-over fw-bold{% endif %}">{{ result.free_draft|bdt }}</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+  {% for warning in result.warnings %}
+    <div class="alert alert-warning py-2 mt-2 mb-0" role="alert">{{ warning }}</div>
+  {% endfor %}
+  {% if result.fits %}
+    <div class="alert alert-success py-2 mt-2 mb-0">This scenario fits inside its total. Save it, then you can apply it.</div>
+  {% else %}
+    <div class="alert alert-danger py-2 mt-2 mb-0">The categories are more than the total, so this scenario cannot be applied until you fix that.</div>
+  {% endif %}
+{% endif %}

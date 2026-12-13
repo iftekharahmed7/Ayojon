@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Availability calendar{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/module3.css') }}">
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Availability calendar</h1>
+    <div class="text-secondary">Free dates are open for couples. Booked and busy dates are hidden from couples who search for a free vendor.</div>
+  </div>
+  <a class="btn" href="{{ url_for('vendor.booking_requests') }}">Booking requests{% if pending_total %} ({{ pending_total }} new){% endif %}</a>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a class="btn btn-sm" href="{{ url_for('vendor.calendar', month=previous_month) }}">&laquo; Previous</a>
+  <strong class="fs-5 px-2">{{ first.strftime("%B %Y") }}</strong>
+  <a class="btn btn-sm" href="{{ url_for('vendor.calendar', month=next_month) }}">Next &raquo;</a>
+  <a class="btn btn-sm" href="{{ url_for('vendor.calendar', month=this_month) }}">This month</a>
+</div>
+
+<div class="cal-legend small mb-2">
+  <span class="tag tag-approved">Booked</span>
+  <span class="tag tag-off">Busy (blocked by you)</span>
+  <span class="tag tag-pending">Request waiting</span>
+  <span class="tag">Free</span>
+</div>
+
+<div class="cal-wrap table-box">
+  <table class="cal" aria-label="Availability for {{ first.strftime('%B %Y') }}">
+    <thead>
+      <tr>{% for name in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] %}<th scope="col">{{ name }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+        <tr>
+          {% for day in week %}
+            {% set info = days.get(day) %}
+            {% set past = day < today %}
+            <td class="cal-day{% if day.month != first.month %} cal-other{% endif %}{% if past %} cal-past{% endif %}{% if day == today %} cal-today{% endif %}">
+              <div class="cal-num">{{ day.day }}</div>
+              {% if day.month == first.month %}
+                {% if info and info.booking %}
+                  <a class="tag tag-approved cal-chip" href="{{ url_for('vendor.booking_requests') }}#request-{{ info.booking.id }}"
+                     title="{{ info.booking.project.title }}">Booked</a>
+                  <div class="cal-who small">{{ info.booking.project.title }}</div>
+                {% elif info and info.blocked %}
+                  <span class="tag tag-off cal-chip">Busy</span>
+                  {% if not past %}
+                    {{ f.post_button(url_for('vendor.calendar_unblock', booked_id=info.blocked.id), "Free it", css="btn-link-plain small") }}
+                  {% endif %}
+                {% elif not past %}
+                  <form method="post" action="{{ url_for('vendor.calendar_block') }}" class="cal-free">
+                    {{ f.csrf() }}
+                    <input type="hidden" name="date" value="{{ day.isoformat() }}">
+                    <button class="btn-link-plain small" type="submit" aria-label="Mark {{ day|datefmt }} as busy">Mark busy</button>
+                  </form>
+                {% endif %}
+                {% if info and info.pending %}
+                  <a class="tag tag-pending cal-chip" href="{{ url_for('vendor.booking_requests') }}#request-{{ info.pending[0].id }}">
+                    {{ info.pending|length }} request{{ "s" if info.pending|length > 1 }}</a>
+                {% endif %}
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<p class="small text-secondary mt-3">To free a date that belongs to an accepted booking, cancel the booking on the
+  <a href="{{ url_for('vendor.booking_requests') }}">requests page</a>.</p>
+{% endblock %}
