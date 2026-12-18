@@ -1,10 +1,16 @@
 """Module 1, feature 3: guest list management."""
+import base64
+import io
+import secrets
+
+import qrcode
+
 from flask import abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import func, or_
 
 from .. import constants as c
 from ..extensions import db
-from ..models import Guest
+from ..models import Guest, utcnow
 from ..utils import clean, escape_like, is_htmx, normalise_phone
 from . import bp, current_project
 
@@ -139,3 +145,62 @@ def guest_delete(guest_id):
         return render_template("couple/_guest_list.html", **_guest_context())
     flash(f"{name} removed from the guest list.", "success")
     return _back_to_list()
+
+
+@bp.route("/guests/qr-codes")
+def guest_qr_codes():
+    """Generate printable QR codes and show attendance totals."""
+    project = current_project()
+    guests = Guest.query.filter_by(project_id=project.id).order_by(Guest.name).all()
+
+    changed = False
+    for guest in guests:
+        if not guest.qr_token:
+            guest.qr_token = secrets.token_urlsafe(32)
+            changed = True
+    if changed:
+        db.session.commit()
+
+    qr_guests = []
+    for guest in guests:
+        checkin_url = url_for(
+            "couple.guest_check_in", token=guest.qr_token, _external=True
+        )
+        qr = qrcode.make(checkin_url)
+        buffer = io.BytesIO()
+        qr.save(buffer, format="PNG")
+        image = base64.b64encode(buffer.getvalue()).decode("ascii")
+        qr_guests.append({
+            "guest": guest,
+            "qr_image": f"data:image/png;base64,{image}"
+        })
+
+    checked_in = sum(1 for guest in guests if guest.checked_in_at)
+    return render_template(
+        "couple/guest_qr_codes.html",
+        project=project,
+        qr_guests=qr_guests,
+        total=len(guests),
+        checked_in=checked_in,
+        remaining=len(guests) - checked_in,
+    )
+
+
+@bp.route("/guests/check-in/<token>", methods=["GET", "POST"])
+def guest_check_in(token):
+    """Check in a guest using their private QR token."""
+    project = current_project()
+    guest = Guest.query.filter_by(
+        project_id=project.id, qr_token=token
+    ).first_or_404()
+
+    if request.method == "POST":
+        if not guest.checked_in_at:
+            guest.checked_in_at = utcnow()
+            db.session.commit()
+            flash(f"{guest.name} checked in successfully.", "success")
+        else:
+            flash(f"{guest.name} has already checked in.", "info")
+        return redirect(url_for("couple.guest_qr_codes"))
+
+    return render_template("couple/guest_check_in.html", guest=guest)

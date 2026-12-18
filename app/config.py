@@ -21,6 +21,7 @@ DEV_SECRET_KEY = "dev-secret-change-me"
 class Config:
     # True on Render (it sets RENDER=true) or when APP_ENV=production.
     IS_PRODUCTION = bool(os.environ.get("RENDER")) or os.environ.get("APP_ENV") == "production"
+    TRUST_PROXY = IS_PRODUCTION or os.environ.get("TRUST_PROXY") == "1"
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or DEV_SECRET_KEY
 

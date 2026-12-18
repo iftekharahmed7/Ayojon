@@ -41,6 +41,7 @@
           {{ nav_link("couple.builder", "Builder") }}
           {{ nav_link("couple.package_comparison", "Compare") }}
         
+          {{ nav_link("couple.quote_requests", "Quote Requests") }}
           {{ nav_link("couple.bookings", "Bookings", "couple.booking") }}
           {{ nav_link("couple.budget", "Budget") }}
         
@@ -49,6 +50,7 @@
         
           {{ nav_link("vendor.home", "My business", "vendor.", ("vendor.booking", "vendor.calendar")) }}
           {{ nav_link("vendor.booking_requests", "Requests", "vendor.booking") }}
+          {{ nav_link("vendor.quote_requests", "Quote Requests") }}
           {{ nav_link("vendor.calendar", "Calendar", "vendor.calendar") }}
         
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
@@ -66,6 +68,17 @@
       </ul>
       <ul class="navbar-nav align-items-xl-center gap-xl-2">
         {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <button
+              class="btn btn-nav btn-sm"
+              type="button"
+              id="enable-push-notifications"
+              data-register-url="{{ url_for('push.register_device') }}"
+              data-unregister-url="{{ url_for('push.unregister_device') }}"
+              data-csrf-token="{{ csrf_token() }}">
+              Enable notifications
+            </button>
+          </li>
           <li class="nav-item nav-user py-2 py-xl-0">{{ current_user.name }}</li>
           <li class="nav-item">
             <form method="post" action="{{ url_for('auth.logout') }}">
@@ -98,6 +111,9 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if current_user.is_authenticated %}
+<script type="module" src="{{ url_for('static', filename='js/firebase-messaging.js') }}"></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

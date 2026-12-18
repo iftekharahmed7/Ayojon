@@ -41,7 +41,7 @@ def create_app(test_config=None):
         app.config["UPLOAD_FOLDER"] = os.path.join(app.instance_path, "uploads")
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
-    if app.config["IS_PRODUCTION"]:
+    if app.config["TRUST_PROXY"]:
         # Render sits in front of the app as a proxy. This makes links such as the
         # family schedule link come out as https://your-site instead of http://.
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -54,6 +54,8 @@ def create_app(test_config=None):
     from . import models  # noqa: F401  (registers the tables)
     _setup_login(app)
     _register_blueprints(app)
+    from .services.quote_booking_sync import register_quote_booking_sync
+    register_quote_booking_sync()
     _register_template_helpers(app)
     _register_error_pages(app)
 
@@ -97,6 +99,7 @@ def _register_blueprints(app):
     from .couple import bp as couple_bp
     from .main import bp as main_bp
     from .vendor import bp as vendor_bp
+    from .push import bp as push_bp, sw_bp as push_sw_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -104,6 +107,8 @@ def _register_blueprints(app):
     app.register_blueprint(couple_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(push_bp)
+    app.register_blueprint(push_sw_bp)
     csrf.exempt(api_bp)  # the API uses a token header, not cookies, so it needs no CSRF token
 
 
