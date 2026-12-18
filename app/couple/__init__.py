@@ -20,6 +20,8 @@ bp = Blueprint("couple", __name__, url_prefix="/couple")
 
 @bp.before_request
 def couples_only():
+    if request.endpoint == 'couple.bkash_callback':
+        return None
     if not current_user.is_authenticated:
         return login_manager.unauthorized()
     if not current_user.is_couple:
@@ -36,4 +38,4 @@ def current_project():
 
 
 # Every file with pages must be listed here, or its pages do not exist.
-from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, bookings, budget, project  # noqa: E402,F401
+from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, bookings, budget, project, quote_requests, payments  # noqa: E402,F401

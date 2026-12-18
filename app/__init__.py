@@ -54,6 +54,8 @@ def create_app(test_config=None):
     from . import models  # noqa: F401  (registers the tables)
     _setup_login(app)
     _register_blueprints(app)
+    from .services.quote_booking_sync import register_quote_booking_sync
+    register_quote_booking_sync()
     _register_template_helpers(app)
     _register_error_pages(app)
 

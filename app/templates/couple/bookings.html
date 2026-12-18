@@ -18,7 +18,7 @@
 
       {% if row.status == "alternative_proposed" %}
         <div class="alert alert-warning mt-2 mb-2">{{ row.vendor.business_name }} cannot do {{ row.service_date|datefmt }}
-          but offers <strong>{{ row.alternative_date|datefmt(weekday=true) }}</strong> instead.</div>
+          but offers <strong data-date="{{ row.alternative_date.isoformat() }}">{{ row.alternative_date|datefmt(weekday=true) }}</strong> instead.</div>
         {{ f.post_button(url_for('couple.booking_accept_alternative', booking_id=row.id), "Accept " ~ (row.alternative_date|datefmt), css="btn btn-sm") }}
         {{ f.post_button(url_for('couple.booking_cancel', booking_id=row.id), "No thanks, cancel",
                          confirm="Cancel this request?", css="btn btn-sm btn-danger-box") }}

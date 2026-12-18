@@ -441,3 +441,361 @@ class CategoryBudget(db.Model):
 
     custom_package = db.relationship("CustomPackage", back_populates="budgets")
     category = db.relationship("ServiceCategory")
+
+
+# --------------------------------------------------------------------------
+# Quote requests (Member 3)
+# --------------------------------------------------------------------------
+class QuoteRequest(db.Model):
+    """A couple's request for a quotation from a wedding vendor."""
+    __tablename__ = "quote_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Who requested the quotation and which wedding it belongs to.
+    project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("wedding_projects.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    couple_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    # Vendor receiving the request.
+    vendor_id = db.Column(
+        db.Integer,
+        db.ForeignKey("vendor_profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    # Historical snapshots: these won't change if the vendor edits their profile.
+    vendor_name_snapshot = db.Column(db.String(150), nullable=False)
+    category_name_snapshot = db.Column(db.String(80), nullable=False)
+
+    # Wedding details at the time the request was submitted.
+    wedding_date = db.Column(db.Date, nullable=False)
+    guest_count = db.Column(db.Integer, nullable=False)
+
+    requirements = db.Column(db.Text, nullable=False)
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+    project = db.relationship("WeddingProject")
+    couple = db.relationship("User", foreign_keys=[couple_id])
+    vendor = db.relationship("VendorProfile", foreign_keys=[vendor_id])
+
+
+
+
+class VendorQuote(db.Model):
+    """An itemized quotation submitted by a vendor for a quote request."""
+    __tablename__ = "vendor_quotes"
+    __table_args__ = (
+        db.UniqueConstraint("request_id", "revision"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(
+        db.Integer,
+        db.ForeignKey("quote_requests.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    subtotal = db.Column(db.Numeric(12, 2), nullable=False)
+    discount = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    total = db.Column(db.Numeric(12, 2), nullable=False)
+
+    notes = db.Column(db.Text, nullable=False, default="")
+    valid_until = db.Column(db.Date, nullable=True)
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="offered",
+        server_default="offered",
+        index=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    quote_request = db.relationship("QuoteRequest", backref="quotes")
+    items = db.relationship(
+        "QuotationItem",
+        back_populates="quote",
+        cascade="all, delete-orphan",
+        order_by="QuotationItem.id",
+    )
+
+
+class QuotationItem(db.Model):
+    """One priced service or item inside a vendor quotation."""
+    __tablename__ = "quotation_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    quote_id = db.Column(
+        db.Integer,
+        db.ForeignKey("vendor_quotes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    description = db.Column(db.String(200), nullable=False)
+    quantity = db.Column(db.Numeric(10, 2), nullable=False, default=1)
+    unit_price = db.Column(db.Numeric(12, 2), nullable=False)
+    line_total = db.Column(db.Numeric(12, 2), nullable=False)
+
+    quote = db.relationship("VendorQuote", back_populates="items")
+
+
+
+class QuoteMessage(db.Model):
+    """A message exchanged between a couple and vendor about a quote."""
+    __tablename__ = "quote_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    request_id = db.Column(
+        db.Integer,
+        db.ForeignKey("quote_requests.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    sender_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    body = db.Column(db.Text, nullable=False)
+    read_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    quote_request = db.relationship("QuoteRequest", backref="messages")
+    sender = db.relationship("User", foreign_keys=[sender_id])
+
+
+
+class Booking(db.Model):
+    """A booking created after a couple accepts a vendor's quotation."""
+    __tablename__ = "bookings"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    request_id = db.Column(
+        db.Integer,
+        db.ForeignKey("quote_requests.id", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+
+    booking_request_id = db.Column(
+        db.Integer,
+        db.ForeignKey("booking_requests.id", ondelete="RESTRICT"),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
+
+    quote_id = db.Column(
+        db.Integer,
+        db.ForeignKey("vendor_quotes.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+
+    project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("wedding_projects.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    vendor_id = db.Column(
+        db.Integer,
+        db.ForeignKey("vendor_profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("service_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    wedding_date = db.Column(db.Date, nullable=False)
+
+    agreed_amount = db.Column(db.Numeric(12, 2), nullable=False)
+    deposit_amount = db.Column(db.Numeric(12, 2), nullable=False)
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="pending_deposit",
+        server_default="pending_deposit",
+        index=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    confirmed_at = db.Column(db.DateTime, nullable=True)
+
+    quote_request = db.relationship("QuoteRequest")
+    booking_request = db.relationship("BookingRequest")
+    quote = db.relationship("VendorQuote")
+    project = db.relationship("WeddingProject")
+    vendor = db.relationship("VendorProfile")
+    category = db.relationship("ServiceCategory")
+
+
+
+class PaymentTransaction(db.Model):
+    """Tracks deposit payment attempts through a payment gateway."""
+    __tablename__ = "payment_transactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    booking_id = db.Column(
+        db.Integer,
+        db.ForeignKey("bookings.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    provider = db.Column(db.String(30), nullable=False)
+    merchant_reference = db.Column(db.String(100), nullable=False, unique=True)
+    provider_transaction_id = db.Column(
+        db.String(150),
+        nullable=True,
+        unique=True,
+    )
+
+    amount = db.Column(db.Numeric(12, 2), nullable=False)
+    currency = db.Column(
+        db.String(3),
+        nullable=False,
+        default="BDT",
+        server_default="BDT",
+    )
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
+    )
+
+    idempotency_key = db.Column(
+        db.String(100),
+        nullable=False,
+        unique=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    verified_at = db.Column(db.DateTime, nullable=True)
+
+    booking = db.relationship("Booking", backref="payments")
+
+
+
+
+class CommissionLedger(db.Model):
+    """Records Ayyojon's commission for a completed booking."""
+    __tablename__ = "commission_ledger"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    booking_id = db.Column(
+        db.Integer,
+        db.ForeignKey("bookings.id", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+
+    vendor_id = db.Column(
+        db.Integer,
+        db.ForeignKey("vendor_profiles.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("service_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    gross_amount = db.Column(db.Numeric(12, 2), nullable=False)
+    commission_rate = db.Column(db.Numeric(5, 2), nullable=False)
+    commission_amount = db.Column(db.Numeric(12, 2), nullable=False)
+    vendor_net_amount = db.Column(db.Numeric(12, 2), nullable=False)
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    booking = db.relationship("Booking")
+    vendor = db.relationship("VendorProfile")
+    category = db.relationship("ServiceCategory")
+
+# --------------------------------------------------------------------------
+# Notifications
+# --------------------------------------------------------------------------
+class Notification(db.Model):
+    """An in-app notification for a user."""
+    __tablename__ = "notifications"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    title = db.Column(db.String(120), nullable=False)
+    message = db.Column(db.String(500), nullable=False)
+    link = db.Column(db.String(500), nullable=True)
+
+    is_read = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default="0",
+        index=True,
+    )
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    user = db.relationship("User", foreign_keys=[user_id])
