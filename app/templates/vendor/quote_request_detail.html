@@ -1,11 +1,11 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Quote Request Details{% endblock %}
 
 {% block content %}
 <div class="container py-4">
 
   <div class="mb-4">
-    <a href="{{ url_for('vendor.quote_requests') }}">ΓåÉ Back to incoming requests</a>
+    <a href="{{ url_for('vendor.quote_requests') }}">&larr; Back to incoming requests</a>
     <h1 class="mt-3">Quote Request Details</h1>
   </div>
 
@@ -127,16 +127,16 @@
               <tr>
                 <td>{{ item.description }}</td>
                 <td>{{ item.quantity }}</td>
-                <td>αº│{{ "%.2f"|format(item.unit_price) }}</td>
-                <td>αº│{{ "%.2f"|format(item.line_total) }}</td>
+                <td>&#2547;{{ "%.2f"|format(item.unit_price) }}</td>
+                <td>&#2547;{{ "%.2f"|format(item.line_total) }}</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
 
-        <p>Subtotal: αº│{{ "%.2f"|format(quote.subtotal) }}</p>
-        <p>Discount: αº│{{ "%.2f"|format(quote.discount) }}</p>
-        <h4>Total: αº│{{ "%.2f"|format(quote.total) }}</h4>
+        <p>Subtotal: &#2547;{{ "%.2f"|format(quote.subtotal) }}</p>
+        <p>Discount: &#2547;{{ "%.2f"|format(quote.discount) }}</p>
+        <h4>Total: &#2547;{{ "%.2f"|format(quote.total) }}</h4>
 
         {% if quote.valid_until %}
           <p>Valid until: {{ quote.valid_until|datefmt }}</p>

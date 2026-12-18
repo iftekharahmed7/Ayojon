@@ -303,6 +303,8 @@ class Guest(db.Model):
     name = db.Column(db.String(120), nullable=False)
     phone = db.Column(db.String(20), nullable=True)
     group = db.Column("guest_group", db.String(30), nullable=False, index=True)
+    qr_token = db.Column(db.String(64), unique=True, nullable=True, index=True)
+    checked_in_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     project = db.relationship("WeddingProject", back_populates="guests")
@@ -686,6 +688,11 @@ class PaymentTransaction(db.Model):
 
     provider = db.Column(db.String(30), nullable=False)
     merchant_reference = db.Column(db.String(100), nullable=False, unique=True)
+    provider_invoice_number = db.Column(
+        db.String(100),
+        nullable=True,
+        unique=True,
+    )
     provider_transaction_id = db.Column(
         db.String(150),
         nullable=True,
@@ -797,5 +804,33 @@ class Notification(db.Model):
     )
 
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+
+# --------------------------------------------------------------------------
+# Firebase Push Devices
+# --------------------------------------------------------------------------
+class PushDevice(db.Model):
+    """A browser/device registered for Firebase Cloud Messaging."""
+    __tablename__ = "push_devices"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    fid = db.Column(db.String(255), nullable=False, unique=True, index=True)
+
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
 
     user = db.relationship("User", foreign_keys=[user_id])

@@ -64,35 +64,41 @@
     </div>
 
     {% if booking.status == "pending_deposit" %}
+
         <div class="alert alert-info">
-            Pay your 20% deposit through bKash. Your booking will be confirmed
-            only after the payment is verified.
+            Pay your 20% deposit through SSLCOMMERZ's hosted payment gateway.
+            Your booking will be confirmed only after the payment is
+            verified directly with the payment provider.
         </div>
 
         <form method="POST"
-              action="{{ url_for('couple.start_bkash_payment', booking_id=booking.id) }}">
+              action="{{ url_for('couple.start_sslcommerz_payment', booking_id=booking.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <button type="submit" class="btn btn-success btn-lg mb-3">
-                Pay Deposit with bKash
+                Pay Deposit with SSLCOMMERZ
             </button>
         </form>
 
     {% elif booking.status == "awaiting_vendor" %}
+
         <div class="alert alert-info">
             Your quotation has been accepted. The vendor must approve the
             booking request before you can pay the deposit.
         </div>
 
     {% elif booking.status == "confirmed" %}
+
         <div class="alert alert-success">
             Your deposit has been verified and your booking is confirmed.
         </div>
 
     {% else %}
+
         <div class="alert alert-warning">
             This booking is not currently available for deposit payment.
         </div>
+
     {% endif %}
 
     <a href="{{ url_for('couple.quote_requests') }}"
@@ -102,4 +108,3 @@
 
 </div>
 {% endblock %}
-

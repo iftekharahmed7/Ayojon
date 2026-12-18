@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Guest QR codes and attendance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1>Guest attendance</h1>
+  <div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('couple.guests') }}">Back to guest list</a>
+    <button class="btn" onclick="window.print()" type="button">Print QR codes</button>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col"><div class="stat"><div class="num">{{ total }}</div><div class="lbl">Total guests</div></div></div>
+  <div class="col"><div class="stat"><div class="num">{{ checked_in }}</div><div class="lbl">Checked in</div></div></div>
+  <div class="col"><div class="stat"><div class="num">{{ remaining }}</div><div class="lbl">Remaining</div></div></div>
+</div>
+{% if qr_guests %}
+<div class="row g-3">
+  {% for item in qr_guests %}
+  <div class="col-6 col-md-4 col-lg-3">
+    <div class="card p-3 text-center h-100">
+      <img src="{{ item.qr_image }}" alt="QR code for {{ item.guest.name }}" class="img-fluid mx-auto" style="max-width:180px">
+      <strong>{{ item.guest.name }}</strong>
+      <small>{{ item.guest.group_label }}</small>
+      {% if item.guest.checked_in_at %}
+        <span class="text-success">Checked in</span>
+      {% else %}
+        <span class="text-secondary">Not checked in</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">Add guests to generate their QR codes.</div>
+{% endif %}
+<style>
+@media print {
+  nav, header, footer, .btn, a { display:none !important; }
+  .card { break-inside:avoid; border:1px solid #ccc; }
+}
+</style>
+{% endblock %}
