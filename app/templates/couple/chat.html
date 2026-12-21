@@ -11,6 +11,7 @@
     <div class="text-secondary">Ask in Bangla or English. The assistant knows your wedding details.</div>
   </div>
   <div class="no-print">
+    <a class="btn btn-sm" href="{{ url_for('couple.planner') }}">Make a vendor plan</a>
     {{ f.post_button(url_for('couple.chat_clear'), "Clear chat", confirm="Delete the whole chat history?", css="btn btn-sm") }}
   </div>
 </div>

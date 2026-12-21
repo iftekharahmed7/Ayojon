@@ -1,6 +1,11 @@
-{# The map library. {% include "main/_map_files.html" %} in the scripts block of a page with a map. #}
+{# The map library. {% include "main/_map_files.html" %} in the scripts block of a page with a map.
+   Module 4: with GOOGLE_MAPS_API_KEY in .env the maps use Google Maps. Without it, or if Google
+   refuses the key, they use the free OpenStreetMap map (Leaflet), which is always loaded as the backup. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/MarkerCluster.css') }}">
 <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.markercluster.js') }}"></script>
+{% if config.GOOGLE_MAPS_API_KEY %}
+<script type="application/json" id="google-maps-settings">{{ {"key": config.GOOGLE_MAPS_API_KEY, "mapId": config.GOOGLE_MAPS_MAP_ID}|tojson }}</script>
+{% endif %}
 <script src="{{ url_for('static', filename='js/maps.js') }}"></script>

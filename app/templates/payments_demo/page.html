@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Demo payment{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="alert alert-warning">
+      <strong>DEMO PAYMENT - no money moves.</strong>
+      The bKash sandbox keys are not in this computer's <code>.env</code> file, so Ayojon shows this page
+      instead of bKash. Add <code>BKASH_USERNAME</code>, <code>BKASH_PASSWORD</code>, <code>BKASH_APP_KEY</code>
+      and <code>BKASH_APP_SECRET</code> to use the real bKash sandbox.
+    </div>
+    <div class="card">
+      <div class="card-header">Pay with bKash (demo)</div>
+      <div class="card-body">
+        <dl class="mb-3">
+          <dt>Amount</dt><dd>{{ amount|bdt if amount else "-" }}</dd>
+          <dt>Invoice</dt><dd>{{ invoice or "-" }}</dd>
+          <dt>Payment id</dt><dd><code>{{ payment_id }}</code></dd>
+        </dl>
+        <div class="d-flex flex-wrap gap-2">
+          {% for status, label, css in [("success", "Pay (demo)", "btn"), ("failure", "Make it fail", "btn btn-danger-box"), ("cancel", "Cancel", "btn")] %}
+            <form method="post" action="{{ url_for('payments_demo.answer', payment_id=payment_id) }}">
+              {{ f.csrf() }}
+              <input type="hidden" name="back" value="{{ back }}">
+              <input type="hidden" name="status" value="{{ status }}">
+              <button class="{{ css }}" type="submit">{{ label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

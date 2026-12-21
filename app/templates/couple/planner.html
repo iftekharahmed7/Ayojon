@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}AI planner{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">AI planner</h1>
+    <div class="text-secondary">A vendor plan for {{ project.title }}: only real Ayojon vendors in {{ project.city }}
+      who are free on {{ project.wedding_date|datefmt }}, with their real prices.</div>
+  </div>
+  <a class="btn" href="{{ url_for('couple.chat') }}">Ask the AI a question</a>
+</div>
+
+{% if not ai_ready %}
+  <div class="alert alert-info">No AI key is set up, so the plan is made by simple rules (best rated vendor inside each part of your budget).
+    Add <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code> or <code>GEMINI_API_KEY</code> to <code>.env</code> for AI plans.</div>
+{% endif %}
+
+<form method="post" class="card mb-4">
+  {{ f.csrf() }}
+  <div class="card-body">
+    <fieldset class="mb-3">
+      <legend class="form-label">Which vendors do you need?</legend>
+      <div class="d-flex flex-wrap gap-3">
+        {% for category in categories %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="category-{{ category.id }}" name="category" value="{{ category.id }}"
+                   {% if category.id in chosen_ids %}checked{% endif %}>
+            <label class="form-check-label" for="category-{{ category.id }}">{{ category.name }}</label>
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {{ f.textarea("wishes", "Your wishes (English or Bangla, optional)", {"wishes": wishes}, {}, rows=3, maxlength=max_wishes,
+                  help="For example: a rooftop or lakeside venue, kacchi for the main ceremony, natural-looking photos.") }}
+    <button class="btn" type="submit">{{ "Make a new plan" if plan else "Make my plan" }}</button>
+  </div>
+</form>
+
+{% if plan %}
+  <div class="card mb-3">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+      <span>Your plan</span>
+      <span class="small">{% if plan.source == "ai" %}Made by {{ plan.provider }} from Ayojon's listings{% else %}Made by simple rules{% endif %}</span>
+    </div>
+    <div class="card-body">
+      {% if plan.note %}<div class="alert alert-warning small py-2">{{ plan.note }}</div>{% endif %}
+      {% if plan.summary %}<p class="pre-line">{{ plan.summary }}</p>{% endif %}
+      <div class="d-flex flex-wrap gap-3">
+        <div><strong>Total:</strong> {{ plan.total|bdt }}</div>
+        <div><strong>Your budget:</strong> {{ plan.budget|bdt }}</div>
+        {% if plan.over %}<span class="tag tag-overdue">Over budget by {{ (plan.total - plan.budget)|bdt }}</span>
+        {% else %}<span class="tag tag-approved">{{ (plan.budget - plan.total)|bdt }} left for everything else</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% for row in plan.rows %}
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+        <span>{{ row.category.name }}</span>
+        <span class="small fw-normal">Budget for this: {{ row.target|bdt }}</span>
+      </div>
+      <div class="card-body">
+        {% set o = row.option %}
+        {% if o %}
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+              <a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=o.vendor_id, date=project.wedding_date.isoformat()) }}">{{ o.vendor }}</a>
+              &middot; {{ o.package }}
+              <div class="small">{% if o.rating is not none %}<span class="rating">&#9733; {{ "%.1f"|format(o.rating) }}</span> ({{ o.reviews }}){% else %}<span class="text-secondary">Not rated yet</span>{% endif %}
+                &middot; <span class="tag tag-approved">Free on your date</span>
+                {% if not o.within_budget %}<span class="tag tag-overdue">Above this budget</span>{% endif %}</div>
+            </div>
+            <strong>{{ o.cost|bdt }}{% if o.per_guest %} <span class="small fw-normal">({{ project.expected_guest_count }} guests)</span>{% endif %}</strong>
+          </div>
+          {% if row.reason %}<p class="mt-2 mb-2">{{ row.reason }}</p>{% endif %}
+          {% if row.alternatives %}
+            <div class="small text-secondary">Also free on your date:
+              {% for alt in row.alternatives %}<a href="{{ url_for('main.vendor_detail', vendor_id=alt.vendor_id) }}">{{ alt.vendor }}</a> ({{ alt.cost|bdt }}){{ ", " if not loop.last }}{% endfor %}</div>
+          {% endif %}
+        {% else %}
+          <p class="mb-0 text-secondary">No {{ row.category.name|lower }} vendor in {{ project.city }} is free on your date yet.
+            <a href="{{ url_for('main.vendors', category=row.category.id) }}">Search other cities</a>.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if plan.tips %}
+    <div class="card mb-3"><div class="card-header">Tips</div><div class="card-body">
+      <ul class="mb-0">{% for tip in plan.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+    </div></div>
+  {% endif %}
+
+  {% set picked = plan.rows|selectattr("option")|list %}
+  {% if picked %}
+    <form method="post" action="{{ url_for('couple.planner_save') }}">
+      {{ f.csrf() }}
+      {% for row in picked %}<input type="hidden" name="package_id" value="{{ row.option.package_id }}">{% endfor %}
+      <button class="btn" type="submit">Save as a custom package</button>
+      <span class="small text-secondary ms-2">Then change it in the builder, compare packages or request bookings.</span>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}
