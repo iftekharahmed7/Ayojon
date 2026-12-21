@@ -32,6 +32,8 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)  # couple / vendor / admin
     active = db.Column(db.Boolean, nullable=False, default=True)
+    # Module 3 (notifications): False = in-app notifications only, no emails.
+    email_notifications = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     vendor_profile = db.relationship(
@@ -117,6 +119,10 @@ class VendorProfile(db.Model):
     # Average stars and number of ratings. Empty / 0 = not rated yet. Module 3 reviews will update these.
     rating_avg = db.Column(db.Float, nullable=True)
     rating_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Module 3 vendor plans: "free", "standard" or "premium". A paid plan lasts until plan_expires_on
+    # (inclusive). Use app.services.plans.current_plan(), which treats an expired plan as free.
+    plan = db.Column(db.String(20), nullable=False, default="free", server_default="free")
+    plan_expires_on = db.Column(db.Date, nullable=True)
 
     status = db.Column(db.String(20), nullable=False, default=c.STATUS_DRAFT, index=True)
     rejection_reason = db.Column(db.Text, nullable=True)
@@ -695,6 +701,12 @@ class PaymentTransaction(db.Model):
     )
     provider_transaction_id = db.Column(
         db.String(150),
+        nullable=True,
+        unique=True,
+    )
+    # Module 4: the gateway's own payment id (bKash paymentID), used to execute the payment.
+    provider_payment_id = db.Column(
+        db.String(100),
         nullable=True,
         unique=True,
     )

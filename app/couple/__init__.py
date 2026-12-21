@@ -9,6 +9,10 @@ One file per feature so each teammate can work without touching the others:
     builder.py             2.2 Custom Package Builder
     package_comparison.py  2.3 Package Comparison
     chat.py                2.4 AI Wedding Chatbot
+    reviews.py             3   Verified Reviews & Ratings (member 1)
+    calendar_sync.py       3   Calendar Sync & Reminders (member 2)
+    planner.py             4   AI planner and vendor matching (Claude / OpenAI / Gemini)
+    bkash_deposit.py       4   booking deposit through bKash
 """
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user
@@ -17,10 +21,17 @@ from ..extensions import login_manager
 
 bp = Blueprint("couple", __name__, url_prefix="/couple")
 
+PAYMENT_CALLBACKS = {
+    "couple.bkash_callback",
+    "couple.sslcommerz_success", "couple.sslcommerz_fail", "couple.sslcommerz_cancel", "couple.sslcommerz_ipn",
+}
+
 
 @bp.before_request
 def couples_only():
-    if request.endpoint == 'couple.bkash_callback':
+    # Payment gateways call these pages from their own servers or by a cross-site POST, so the couple's
+    # login cookie is not sent. They check the payment with the gateway and never use the logged-in user.
+    if request.endpoint in PAYMENT_CALLBACKS:
         return None
     if not current_user.is_authenticated:
         return login_manager.unauthorized()
@@ -39,3 +50,5 @@ def current_project():
 
 # Every file with pages must be listed here, or its pages do not exist.
 from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, bookings, budget, project, quote_requests, payments  # noqa: E402,F401
+# Module 3 (reviews, calendar sync) and Module 4 (AI planner, bKash deposits)
+from . import bkash_deposit, calendar_sync, planner, reviews  # noqa: E402,F401

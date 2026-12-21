@@ -45,13 +45,16 @@
           {{ nav_link("couple.bookings", "Bookings", "couple.booking") }}
           {{ nav_link("couple.budget", "Budget") }}
         
-          {{ nav_link("couple.chat", "AI Planner") }}
+          {{ nav_link("couple.planner", "AI Planner") }}
         {% elif current_user.is_authenticated and current_user.is_vendor %}
         
-          {{ nav_link("vendor.home", "My business", "vendor.", ("vendor.booking", "vendor.calendar")) }}
+          {{ nav_link("vendor.home", "My business", "vendor.", ("vendor.booking", "vendor.calendar", "vendor.quote", "vendor.plan", "vendor.analytics", "vendor.reviews")) }}
           {{ nav_link("vendor.booking_requests", "Requests", "vendor.booking") }}
           {{ nav_link("vendor.quote_requests", "Quote Requests") }}
           {{ nav_link("vendor.calendar", "Calendar", "vendor.calendar") }}
+          {{ nav_link("vendor.reviews", "Reviews") }}
+          {{ nav_link("vendor.plan", "Plan", "vendor.plan") }}
+          {{ nav_link("vendor.analytics", "Analytics") }}
         
           {{ nav_link("main.vendors", "Vendors", "main.vendor") }}
         {% elif current_user.is_authenticated and current_user.is_admin %}
@@ -60,6 +63,8 @@
           {{ nav_link("admin.categories", "Categories") }}
           {{ nav_link("admin.templates", "Templates") }}
           {{ nav_link("admin.settings", "Settings") }}
+          {{ nav_link("admin.plan_payments", "Plans") }}
+          {{ nav_link("admin.emails", "Emails") }}
           {{ nav_link("admin.users", "Users") }}
           {{ nav_link("admin.activity", "Activity") }}
         {% else %}
@@ -69,15 +74,7 @@
       <ul class="navbar-nav align-items-xl-center gap-xl-2">
         {% if current_user.is_authenticated %}
           <li class="nav-item">
-            <button
-              class="btn btn-nav btn-sm"
-              type="button"
-              id="enable-push-notifications"
-              data-register-url="{{ url_for('push.register_device') }}"
-              data-unregister-url="{{ url_for('push.unregister_device') }}"
-              data-csrf-token="{{ csrf_token() }}">
-              Enable notifications
-            </button>
+            <a class="nav-link{% if ep.startswith('notifications.') %} active{% endif %}" href="{{ url_for('notifications.index') }}">Notifications{% if unread_notifications %}<span class="nav-count" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
           </li>
           <li class="nav-item nav-user py-2 py-xl-0">{{ current_user.name }}</li>
           <li class="nav-item">

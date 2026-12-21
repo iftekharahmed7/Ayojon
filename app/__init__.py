@@ -13,7 +13,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from . import constants as c
 from . import utils
 from .config import DEV_SECRET_KEY, Config
-from .extensions import csrf, db, login_manager, migrate
+from .extensions import csrf, db, login_manager, mail, migrate
 
 
 @event.listens_for(Engine, "connect")
@@ -50,12 +50,19 @@ def create_app(test_config=None):
     migrate.init_app(app, db)
     csrf.init_app(app)
     login_manager.init_app(app)
+    mail.init_app(app)                         # Module 3 / Module 4: Gmail
 
     from . import models  # noqa: F401  (registers the tables)
+    # Module 3 tables in their own files: plans, reviews, emails and reminders, Google Calendar
+    from . import calendar_models, notify_models, plan_models, review_models  # noqa: F401
     _setup_login(app)
     _register_blueprints(app)
     from .services.quote_booking_sync import register_quote_booking_sync
     register_quote_booking_sync()
+    # Module 3, member 2: booking notifications (after the sync above, so deposits are known),
+    # and Google Calendar updates after a change is saved.
+    from .services import calendar_watch, notification_events  # noqa: F401
+    notification_events.register()
     _register_template_helpers(app)
     _register_error_pages(app)
 
@@ -100,6 +107,8 @@ def _register_blueprints(app):
     from .main import bp as main_bp
     from .vendor import bp as vendor_bp
     from .push import bp as push_bp, sw_bp as push_sw_bp
+    from .notifications import bp as notifications_bp
+    from .payments_demo import bp as payments_demo_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -109,6 +118,8 @@ def _register_blueprints(app):
     app.register_blueprint(api_bp)
     app.register_blueprint(push_bp)
     app.register_blueprint(push_sw_bp)
+    app.register_blueprint(notifications_bp)        # Module 3: notifications page
+    app.register_blueprint(payments_demo_bp)        # Module 4: demo payment page (development only)
     csrf.exempt(api_bp)  # the API uses a token header, not cookies, so it needs no CSRF token
 
 

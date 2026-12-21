@@ -182,3 +182,26 @@ legend.form-label { font-size: inherit; float: none; margin-bottom: 0.5rem; }
 .form-check-input { border: 2px solid var(--ay-ink); }
 .form-check-input:checked { background-color: var(--ay-red); border-color: var(--ay-red); }
 .rating { white-space: nowrap; }
+
+/* ---- Module 3: plans, reviews, notifications; Module 4: AI planner ---- */
+.plan-price { font-size: 1.4rem; font-weight: 700; }
+.plan-current { outline: 3px solid var(--ay-red); outline-offset: -3px; }
+.featured-box { border: 2px dashed var(--ay-ink); background: #fbf7ea; padding: 0.75rem; }
+.tag-ad { background: var(--ay-ink); color: #fff; }
+.review { border-top: 1px solid var(--ay-ink); padding-top: 0.6rem; }
+.review:first-of-type { border-top: 0; padding-top: 0; }
+.star-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.star-pick label { border: 2px solid var(--ay-ink); padding: 0.25rem 0.7rem; cursor: pointer; font-weight: 700; background: #fff; }
+.star-pick input:checked + label { background: var(--ay-red); color: #fff; }
+.star-pick input:focus-visible + label { outline: 3px solid var(--ay-red); outline-offset: 2px; }
+.note-unread { border-left: 6px solid var(--ay-red); }
+.nav-count { display: inline-block; min-width: 1.4rem; padding: 0 0.3rem; margin-left: 0.2rem; background: #fff; color: var(--ay-red); font-weight: 700; text-align: center; }
+.plan-pick { border: 2px solid var(--ay-ink); padding: 0.75rem; margin-bottom: 0.75rem; }
+.meter { border: 2px solid var(--ay-ink); height: 0.9rem; background: #fff; min-width: 4rem; }
+.meter > span { display: block; height: 100%; background: var(--ay-red); }
+.email-body { white-space: pre-wrap; font-family: inherit; font-size: 0.85rem; background: #fafafa; border: 1px solid var(--ay-ink); padding: 0.5rem; }
+/* The nav bar has many links now: let them wrap onto a second line instead of running off the screen. */
+@media (min-width: 1200px) {
+  .ay-nav .navbar-collapse { flex-wrap: wrap; row-gap: 0.25rem; }
+  .ay-nav .navbar-nav { flex-wrap: wrap; }
+}

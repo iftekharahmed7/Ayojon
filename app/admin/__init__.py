@@ -18,4 +18,4 @@ def admins_only():
     return None
 
 
-from . import routes  # noqa: E402,F401
+from . import outbox, routes  # noqa: E402,F401

@@ -19,13 +19,26 @@ SQLite in development, PostgreSQL in production.
 | Module 2.2: Custom Package Builder | Done | `app/couple/builder.py`, `app/api/builder.py` |
 | Module 2.3: Package Comparison | Done | `app/couple/package_comparison.py` |
 | Module 2.4: AI Wedding Chatbot | Done (needs `GEMINI_API_KEY` in `.env`) | `app/couple/chat.py`, `app/services/ai_chat.py` |
-| Module 3 | Not started | see "Where the next features go" |
+| Module 3.1a: Vendor Plans & Featured Listings | Done | `app/vendor/plans.py`, `app/services/plans.py`, `app/plan_models.py` |
+| Module 3.1b: Verified Reviews & Ratings | Done | `app/couple/reviews.py`, `app/services/reviews.py`, `app/review_models.py` |
+| Module 3.2a: Notifications & Email Reminders | Done | `app/notifications/`, `app/services/notification_events.py`, `mailer.py`, `reminders.py` |
+| Module 3.2b: Calendar Sync & Reminders | Done (needs Google keys) | `app/couple/calendar_sync.py`, `app/services/google_calendar.py`, `calendar_watch.py` |
+| Module 3.3: Quote Requests & Messaging, Deposit Payment & Commission | Done (Zinia's branch `member3-quote-payment-integration`) | `app/couple/quote_requests.py`, `app/couple/payments.py`, `app/vendor/quote_requests.py` |
+| Module 3.4: Budget Optimiser, Availability Calendar & Booking Requests | Done | `app/couple/budget.py`, `app/couple/bookings.py`, `app/vendor/bookings.py`, `app/services/bookings.py` |
+| Module 4: bKash (plan fees and deposits) | Done (demo page without keys) | `app/services/payment_gateway.py`, `app/couple/bkash_deposit.py`, `app/api/bkash.py` |
+| Module 4: Gmail (Flask-Mail) | Done (outbox without keys) | `app/services/mailer.py` |
+| Module 4: Google Calendar API | Done (needs Google keys) | see 3.2b |
+| Module 4: Google Maps | Done (OpenStreetMap without a key) | `app/static/js/maps.js`, `app/templates/main/_map_files.html` |
+| Module 4: Claude API / OpenAI API, AI planner and vendor matching | Done (simple rules without a key) | `app/couple/planner.py`, `app/services/ai_planner.py`, `app/services/ai_chat.py` |
 
 Extra pieces that the requirements imply:
 
 - The admin can edit the checklist task templates and wedding function templates ("common templates").
 - The timeline has a view-only family link, so both families can see the schedule without an account.
-- The admin settings page already stores the commission rate and plan prices for Module 3.
+- The admin settings page stores the commission rate and the plan prices (used by Module 3).
+- Ratings come only from reviews of completed bookings. The old demo numbers were removed by the Module 3 migration.
+- Admin pages: **Emails** (every email sent or not sent, "Send due reminders now") and **Plans** (plan payments).
+- Push notifications (Firebase) moved from the nav bar to the Notifications page.
 
 ## Run it on your computer
 
@@ -56,6 +69,7 @@ flask run
 Open http://127.0.0.1:5000
 
 `flask db upgrade` creates the database (`instance/ayojon.db`).
+After pulling Module 3, run `flask db upgrade` and `flask seed --demo` again (it adds demo reviews and two featured vendors).
 `flask seed --demo` adds the categories, templates and demo accounts.
 
 ### Demo accounts
@@ -68,6 +82,9 @@ Password for all of them: `demo12345` (local development only; `--demo` refuses 
 | Approved vendor | shapla@ayojon.test (also rupali@, alokchitro@, phoolbari@, mayabi@) | /login |
 | Vendor waiting for approval | rongin@ayojon.test, chitrolekha@ayojon.test | /login |
 | Admin | admin@ayojon.test | /admin/login |
+| Couples whose wedding already happened (they wrote the demo reviews) | pastcouple1@ayojon.test to pastcouple6@ayojon.test | /login |
+
+Demo plans: Lens & Lace is on Premium and Gulshan Lake View on Standard, so the search shows the "Ad" box.
 
 To make a real admin: `flask create-admin`
 
@@ -92,7 +109,10 @@ app/
   auth/              register, login, logout
   admin/             admin panel
   vendor/            vendor application + profile, packages, add-ons, photos
-  couple/            project.py, checklist.py, guests.py, ceremonies.py
+  couple/            project.py, checklist.py, guests.py, ceremonies.py, ... reviews.py, calendar_sync.py,
+                     planner.py, bkash_deposit.py
+  notifications/     the notifications page (every role)
+  payments_demo/     the demo payment page (development only)
   main/              home, vendor list, vendor profile, family schedule link
   services/          checklist rules, photo uploads
   templates/         one folder per blueprint; files starting with _ are fragments
@@ -127,18 +147,34 @@ tests/               pytest tests
 
 One person should create migrations at a time. Two migrations made from the same starting point conflict.
 
-## Where the next features go
+## Outside services (Module 4)
 
-| Feature | Suggested place |
-| --- | --- |
-| 3 Quotes, messaging, bookings, availability | new blueprint `app/bookings/` (couple and vendor routes) |
-| 3 Payments + commission ledger | new blueprint `app/payments/`; read the rate with `get_setting("commission_rate")` |
-| 3 Vendor plans | `app/vendor/`; prices from `get_setting("plan_price_standard")` |
-| 3 Reviews | new file in `app/couple/`, shown on `main/vendor_detail.html` |
-| 3 Notifications, calendar sync | new `app/services/` modules called from the routes |
+Every service is optional. Without its keys the site still works and says what is missing.
+The keys go in `.env` (see `.env.example`), then restart.
 
-To add a blueprint: create the folder with `__init__.py` and `routes.py` (copy `app/auth/`), then register it in
-`_register_blueprints()` in `app/__init__.py`.
+| Service | Keys | Without the keys |
+| --- | --- | --- |
+| Gmail (Flask-Mail) | `MAIL_USERNAME`, `MAIL_PASSWORD` (a Google app password) | emails are kept in Admin > Emails as "Not sent" |
+| bKash sandbox | `BKASH_USERNAME`, `BKASH_PASSWORD`, `BKASH_APP_KEY`, `BKASH_APP_SECRET` | a demo payment page marked DEMO (development only) |
+| SSLCOMMERZ sandbox | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | the SSLCOMMERZ button shows an error |
+| Google Calendar | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the calendar page explains it is not set up |
+| Google Maps | `GOOGLE_MAPS_API_KEY` | the free OpenStreetMap map |
+| AI | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` (`AI_PROVIDER` picks) | the chatbot says it is not connected; the planner uses simple rules |
+
+- **Emails and calendar updates** run in a background thread right after the database is saved
+  (`app/services/background.py`), so pages stay fast and nothing is sent for a change that was not saved.
+- **Reminders** (checklist tasks due in 3 days, deposits due in 2 days, the wedding in 30/7/1 days) are sent
+  once a day by themselves on the first page someone opens, or with `flask send-reminders`.
+  `ReminderLog` makes sure nobody gets the same reminder twice.
+- **Calendar sync** makes one "Ayojon wedding" calendar in the couple's Google account (scope
+  `calendar.app.created`, so Ayojon cannot see their other calendars). Wedding day, functions, accepted
+  bookings, deposit and balance due dates and open checklist tasks are added with reminders, and changed or
+  removed by themselves when they change in Ayojon (`app/services/calendar_watch.py`).
+- **bKash** is checked on the server: after bKash sends the user back, Ayojon calls execute (or status) and
+  compares the amount before anything is marked paid.
+- **AI planner**: Python picks the real options (approved vendors in the couple's city, free on the wedding
+  date, real package prices); the AI only chooses among them by id and explains. Ids that were not offered
+  are dropped, and prices always come from the database.
 
 ## Deploying to Render
 

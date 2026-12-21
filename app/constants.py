@@ -45,3 +45,16 @@ SETTING_DEFAULTS = {
     "plan_price_premium": ("Premium vendor plan price (BDT per month)", "3500"),
     "support_email": ("Support email shown to users", "support@ayojon.test"),
 }
+
+# ----- Module 3, member 1: vendor plans ---------------------------------------
+PLAN_FREE = "free"
+PLAN_STANDARD = "standard"
+PLAN_PREMIUM = "premium"
+# (value stored in the database, label shown on screen)
+PLANS = [(PLAN_FREE, "Free"), (PLAN_STANDARD, "Standard"), (PLAN_PREMIUM, "Premium")]
+PLAN_LABELS = dict(PLANS)
+PAID_PLANS = (PLAN_STANDARD, PLAN_PREMIUM)
+# The admin sets the monthly price of each paid plan on the settings page.
+PLAN_PRICE_SETTING = {PLAN_STANDARD: "plan_price_standard", PLAN_PREMIUM: "plan_price_premium"}
+PLAN_MONTH_OPTIONS = (1, 3, 6, 12)       # how many months a vendor can pay for at once
+PLAN_DAYS_PER_MONTH = 30
