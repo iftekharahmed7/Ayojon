@@ -158,3 +158,14 @@ def test_public_pages_load(client):
     for url in ("/", "/vendors", "/login", "/register", "/register/couple", "/register/vendor", "/admin/login"):
         assert client.get(url).status_code == 200, url
     assert client.get("/no-such-page").status_code == 404
+
+
+def test_logout_also_ends_keep_me_logged_in(client):
+    make_couple(client)
+    logout(client)
+    login(client, "couple@example.com", remember="on")       # "Keep me logged in on this device"
+    assert client.get("/couple/").status_code == 200
+
+    logout(client)
+    assert client.get_cookie("remember_token") is None          # the browser forgets the login
+    assert client.get("/couple/").status_code == 302           # and the next page is logged out

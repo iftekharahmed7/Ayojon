@@ -113,7 +113,7 @@ def login():
 
 @bp.route("/logout", methods=["POST"])
 def logout():
-    logout_user()
     session.clear()
+    logout_user()
     flash("You have been logged out.", "success")
     return redirect(url_for("main.home"))
