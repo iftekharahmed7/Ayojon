@@ -1,3 +1,12 @@
+"""The AI assistant behind the chatbot (Module 2.4) and the AI planner (Module 4).
+
+Module 4 adds the APIs named in the requirements: the Claude API (Anthropic) and the OpenAI API, next
+to the original Gemini. Put one key in .env; with more than one, AI_PROVIDER picks (anthropic,
+openai or gemini):
+    ANTHROPIC_API_KEY  (model: ANTHROPIC_MODEL, default claude-haiku-5-5)
+    OPENAI_API_KEY     (model: OPENAI_MODEL, default gpt-6-luna)
+    GEMINI_API_KEY     (model: GEMINI_MODEL)
+"""
 import json
 import logging
 import os
@@ -64,12 +73,39 @@ class AIUnavailable(Exception):
 
 
 # ----- settings ---------------------------------------------------------------
+PROVIDERS = ("anthropic", "openai", "gemini")       # the first one with a key is used
+KEY_NAMES = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+PROVIDER_LABELS = {"anthropic": "Claude (Anthropic)", "openai": "OpenAI", "gemini": "Gemini (Google)"}
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+ANTHROPIC_VERSION = "2023-06-01"
+OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna"}
+
+
+def _key(name):
+    return (os.environ.get(KEY_NAMES[name]) or "").strip()
+
+
+def provider():
+    """Which AI service answers: AI_PROVIDER if it has a key, else the first one with a key, else None."""
+    chosen = (os.environ.get("AI_PROVIDER") or "").strip().lower()
+    if chosen in PROVIDERS and _key(chosen):
+        return chosen
+    return next((name for name in PROVIDERS if _key(name)), None)
+
+
 def api_key():
-    return (os.environ.get("GEMINI_API_KEY") or "").strip()
+    name = provider()
+    return _key(name) if name else ""
 
 
 def is_configured():
-    return bool(api_key())
+    return provider() is not None
+
+
+def _other_model(name):
+    model = (os.environ.get(f"{name.upper()}_MODEL") or "").strip()
+    return model if _MODEL_NAME.match(model) else DEFAULT_MODELS[name]
 
 
 def model_name():
@@ -255,27 +291,73 @@ def _first_answer(payload, key, bangla):
     raise AIUnavailable(reason, bangla)
 
 
-def ask(system_text, messages):
-    """Send the chat to Gemini and return the reply text. Raises AIUnavailable on any problem.
+def ask(system_text, messages, max_tokens=MAX_REPLY_TOKENS, max_chars=MAX_REPLY_CHARS):
+    """Send the chat to the AI service and return the reply text. Raises AIUnavailable on any problem.
 
     messages: [("user"|"assistant", text), ...], the last one is the new question.
     """
     last_user = next((text for role, text in reversed(messages) if role == "user"), "")
     bangla = is_bangla(last_user)
-    key = api_key()
-    if not key:
+    name = provider()
+    if name is None:
         raise AIUnavailable("no_key", bangla)
     contents = build_contents(messages[-(HISTORY_LIMIT + 1):])
     if not contents:
         raise AIUnavailable("error", bangla)
+    if name != "gemini":
+        turns = [("user" if row["role"] == "user" else "assistant", row["parts"][0]["text"]) for row in contents]
+        return _ask_other(name, system_text, turns, bangla, max_tokens)[:max_chars]
 
     body = {
         "systemInstruction": {"parts": [{"text": system_text}]},
         "contents": contents,
-        "generationConfig": {"maxOutputTokens": MAX_REPLY_TOKENS},
+        "generationConfig": {"maxOutputTokens": max_tokens},
     }
-    data = _first_answer(json.dumps(body).encode("utf-8"), key, bangla)
+    data = _first_answer(json.dumps(body).encode("utf-8"), _key("gemini"), bangla)
     try:
-        return extract_text(data)
+        return extract_text(data)[:max_chars]
     except AIUnavailable as exc:
         raise AIUnavailable(exc.reason, bangla) from None
+
+
+# ----- Module 4: Claude API and OpenAI API ------------------------------------------------
+def _post_json(url, body, headers):
+    request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                     headers={"Content-Type": "application/json", **headers}, method="POST")
+    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _ask_other(name, system_text, turns, bangla, max_tokens):
+    """One question to Claude or OpenAI. turns alternate and start and end with the user."""
+    key, model = _key(name), _other_model(name)
+    try:
+        if name == "anthropic":
+            data = _post_json(ANTHROPIC_URL, {
+                "model": model, "max_tokens": max_tokens, "system": system_text,
+                "messages": [{"role": role, "content": text} for role, text in turns],
+            }, {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION})
+            parts = data.get("content") or []
+            text = "".join(part.get("text", "") for part in parts if isinstance(part, dict) and part.get("type") == "text")
+            cut = data.get("stop_reason") == "max_tokens"
+        else:
+            data = _post_json(OPENAI_URL, {
+                "model": model, "max_completion_tokens": max_tokens,
+                "messages": [{"role": "system", "content": system_text}]
+                + [{"role": role, "content": text} for role, text in turns],
+            }, {"Authorization": f"Bearer {key}"})
+            choice = (data.get("choices") or [{}])[0] or {}
+            text = ((choice.get("message") or {}).get("content")) or ""
+            cut = choice.get("finish_reason") == "length"
+    except urllib.error.HTTPError as exc:
+        log.warning("%s answered HTTP %s", PROVIDER_LABELS[name], exc.code)        # never log the couple's messages
+        raise AIUnavailable("busy" if exc.code in BUSY_CODES + (529,) else "error", bangla) from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        log.warning("%s could not be reached: %s", PROVIDER_LABELS[name], type(exc).__name__)
+        raise AIUnavailable("network", bangla) from exc
+    except (ValueError, AttributeError) as exc:
+        raise AIUnavailable("error", bangla) from exc
+    text = plain_text(text)
+    if not text:
+        raise AIUnavailable("error", bangla)
+    return text + (" ..." if cut else "")

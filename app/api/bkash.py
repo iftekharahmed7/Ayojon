@@ -166,7 +166,12 @@ def create_payment(
     if not invoice_number or len(str(invoice_number)) > 50:
         raise BkashError("A valid invoice number is required.")
 
-    if not callback_url or not callback_url.startswith("https://"):
+    # Module 4: bKash sends the customer's browser back to this address, so a local
+    # http://127.0.0.1 or http://localhost address also works while testing on a laptop.
+    if not callback_url or not (
+        callback_url.startswith("https://")
+        or callback_url.startswith(("http://127.0.0.1", "http://localhost"))
+    ):
         raise BkashError("A public HTTPS callback URL is required.")
 
     payload = {
