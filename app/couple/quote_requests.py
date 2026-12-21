@@ -79,6 +79,10 @@ def quote_request_new(vendor_id):
             )
 
             db.session.add(quote_request)
+            db.session.flush()
+            # Module 3, member 2: tell the vendor (in-app notification and email).
+            from ..services.notification_events import new_quote_request
+            new_quote_request(quote_request)
             db.session.commit()
 
             flash("Your quote request has been sent to the vendor.", "success")

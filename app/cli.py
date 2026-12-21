@@ -3,7 +3,7 @@ import os
 
 import click
 
-from .seed import DEMO_PASSWORD, create_admin, seed_base, seed_demo
+from .seed import DEMO_PASSWORD, create_admin, seed_base, seed_demo, seed_demo_extras
 
 
 def register_cli(app):
@@ -27,6 +27,7 @@ def register_cli(app):
             if app.config["IS_PRODUCTION"]:
                 raise click.ClickException("Demo data uses a public password. Not allowed in production.")
             created = seed_demo()
+            created += seed_demo_extras()           # Module 3: reviews and featured vendors
             for role, email in created:
                 click.echo(f"  {role:20} {email}")
             click.echo(f"Demo accounts ready. Password for all of them: {DEMO_PASSWORD}")
@@ -41,3 +42,10 @@ def register_cli(app):
             raise click.ClickException("Use at least 12 characters for an admin password.")
         _user, created = create_admin(name.strip(), email, password)
         click.echo("Admin created." if created else "An account with this email already exists.")
+
+    @app.cli.command("send-reminders")
+    def send_reminders_command():
+        """Module 3: send the checklist, deposit and wedding-date reminders that are due today."""
+        from .services.reminders import send_due_reminders
+        count = send_due_reminders()
+        click.echo(f"{count} reminder{'s' if count != 1 else ''} sent.")
