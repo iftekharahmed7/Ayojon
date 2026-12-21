@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Vendor plans{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Vendor plans</h1>
+    <div class="text-secondary">Standard {{ prices.standard|bdt }} and Premium {{ prices.premium|bdt }} per month.</div>
+  </div>
+  <a class="btn" href="{{ url_for('admin.settings') }}">Change the prices</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ on_paid_plan|length }}</div><div class="lbl">Vendors on a paid plan</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ paid_total|bdt }}</div><div class="lbl">Plan payments received</div></div></div>
+</div>
+
+<h2 class="mb-3">Vendors on a paid plan</h2>
+{% if on_paid_plan %}
+  <div class="table-box mb-4"><table class="table">
+    <thead><tr><th scope="col">Vendor</th><th scope="col">Plan</th><th scope="col">Until</th></tr></thead>
+    <tbody>{% for vendor in on_paid_plan %}
+      <tr><td><a href="{{ url_for('admin.vendor_detail', vendor_id=vendor.id) }}">{{ vendor.business_name }}</a></td>
+          <td>{{ plan_label(vendor.plan) }}</td><td>{{ vendor.plan_expires_on|datefmt }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+{% else %}<p class="text-secondary">None yet.</p>{% endif %}
+
+<h2 class="mb-3">Latest payments</h2>
+{% if payments %}
+  <div class="table-box"><table class="table">
+    <thead><tr><th scope="col">Date</th><th scope="col">Vendor</th><th scope="col">Plan</th><th scope="col">Amount</th><th scope="col">Paid with</th><th scope="col">Transaction</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for row in payments %}
+      <tr>
+        <td>{{ row.created_at|datetimefmt }}</td>
+        <td>{{ row.vendor.business_name }}</td>
+        <td>{{ plan_label(row.plan) }} &times; {{ row.months }}</td>
+        <td>{{ row.amount|bdt }}</td>
+        <td>{{ row.provider }}</td>
+        <td><code>{{ row.trx_id or "-" }}</code></td>
+        <td><span class="tag {{ row.status_tag }}">{{ row.status_label }}</span></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+{% else %}<p class="text-secondary">No payments yet.</p>{% endif %}
+{% endblock %}

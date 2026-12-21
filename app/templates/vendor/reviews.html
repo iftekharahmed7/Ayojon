@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "main/_vendor_bits.html" as v %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Reviews</h1>
+    <div>{{ v.rating(profile) }}</div>
+  </div>
+  <a class="btn" href="{{ url_for('main.vendor_detail', vendor_id=profile.id) }}#reviews">See them on your public page</a>
+</div>
+<p class="text-secondary">Only couples whose booking you marked as completed can review you, once per booking.</p>
+{% include "main/_reviews.html" %}
+{% endblock %}

@@ -26,6 +26,20 @@
       </div>
     </div>
 
+    {# Module 3: Vendor Plans & Featured Listings #}
+    <div class="card mt-4" id="plan">
+      <div class="card-header">Plan</div>
+      <div class="card-body">
+        <p class="mb-2"><span class="tag {{ 'tag-approved' if plan != 'free' else '' }}">{{ plan_label(plan) }}</span>
+          {% if plan != "free" %}until {{ profile.plan_expires_on|datefmt }}. You are featured in search.{% else %}Basic listing.{% endif %}</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm" href="{{ url_for('vendor.plan') }}">{{ "Manage plan" if plan != "free" else "Get featured" }}</a>
+          <a class="btn btn-sm" href="{{ url_for('vendor.analytics') }}">Analytics</a>
+          <a class="btn btn-sm" href="{{ url_for('vendor.reviews') }}">Reviews ({{ profile.rating_count }})</a>
+        </div>
+      </div>
+    </div>
+
     <div class="card mt-4" id="booked-dates">
       <div class="card-header">Dates you are booked ({{ booked_dates|length }})</div>
       <div class="card-body">
@@ -100,7 +114,10 @@
     </div>
 
     <div class="card mb-4">
-      <div class="card-header">Portfolio photos ({{ profile.photos|length }} of {{ max_photos }})</div>
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Portfolio photos ({{ profile.photos|length }} of {{ max_photos }})</span>
+        {% if plan == "free" %}<a class="small" href="{{ url_for('vendor.plan') }}">More photos with a paid plan</a>{% endif %}
+      </div>
       <div class="card-body">
         <div class="row g-2 mb-3">
           {% for photo in profile.photos %}

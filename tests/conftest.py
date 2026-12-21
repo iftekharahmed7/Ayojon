@@ -23,6 +23,9 @@ def app(tmp_path):
         "UPLOAD_FOLDER": str(uploads),
         "SECRET_KEY": "test",
         "IS_PRODUCTION": False,
+        # Module 3: wait for background jobs (emails, calendar) and do not start the daily reminders.
+        "BACKGROUND_TASKS": False,
+        "AUTO_DAILY_REMINDERS": False,
     })
     with app.app_context():
         db.create_all()

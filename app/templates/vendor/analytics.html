@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Analytics</h1>
+    <div class="text-secondary">{{ profile.business_name }}{% if stats %} &middot; last {{ stats.days }} days ({{ stats.first|datefmt }} to {{ stats.last|datefmt }}){% endif %}</div>
+  </div>
+  <a class="btn" href="{{ url_for('vendor.plan') }}">Your plan</a>
+</div>
+
+{% if locked %}
+  <div class="card"><div class="card-body">
+    <p>Analytics (how many couples open your page, ask for quotes and send booking requests) come with the
+      <strong>Standard</strong> and <strong>Premium</strong> plans.</p>
+    <a class="btn" href="{{ url_for('vendor.plan') }}">See the plans</a>
+  </div></div>
+{% else %}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ stats.totals.views }}</div><div class="lbl">Profile views</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ stats.totals.quotes }}</div><div class="lbl">Quote requests</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ stats.totals.bookings }}</div><div class="lbl">Booking requests</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ stats.accepted }}</div><div class="lbl">Accepted or completed</div></div></div>
+  </div>
+  <p>{% if stats.request_rate is not none %}{{ stats.request_rate }}% of profile views led to a quote or booking request.{% else %}No profile views yet in this period.{% endif %}
+     All-time profile views: {{ stats.all_time_views }}.</p>
+
+  <h2 class="mt-4 mb-3">Day by day</h2>
+  <div class="table-box"><table class="table table-sm mb-0">
+    <thead><tr><th scope="col">Day</th><th scope="col">Profile views</th><th scope="col" class="text-end">Quotes</th><th scope="col" class="text-end">Bookings</th></tr></thead>
+    <tbody>
+      {% for day, values in stats.daily|reverse %}
+        <tr>
+          <td class="text-nowrap">{{ day|datefmt(weekday=true) }}</td>
+          <td><div class="d-flex align-items-center gap-2">
+            <div class="meter flex-grow-1" aria-hidden="true"><span style="width: {{ (100 * values.views / stats.busiest)|round|int if stats.busiest else 0 }}%"></span></div>
+            <span class="text-nowrap">{{ values.views }}</span></div></td>
+          <td class="text-end">{{ values.quotes }}</td>
+          <td class="text-end">{{ values.bookings }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="small text-secondary mt-2">A view is counted once per visitor per day. Your own visits and the admin's are not counted.</p>
+{% endif %}
+{% endblock %}

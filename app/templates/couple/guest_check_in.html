@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Guest check-in{% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width:500px">
+  <div class="card-body text-center">
+    <h1>Guest check-in</h1>
+    <h2>{{ guest.name }}</h2>
+    <p>{{ guest.group_label }}</p>
+    {% if guest.checked_in_at %}
+      <div class="alert alert-info">Already checked in at {{ guest.checked_in_at }}.</div>
+    {% else %}
+      <p>Confirm that this guest has arrived.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-success" type="submit">Confirm check-in</button>
+      </form>
+    {% endif %}
+    <a class="btn btn-link mt-3" href="{{ url_for('couple.guest_qr_codes') }}">Attendance dashboard</a>
+  </div>
+</div>
+{% endblock %}

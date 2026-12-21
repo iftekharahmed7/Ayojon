@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.invoice_number }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    {% if payment.status == "paid" %}
+      <div class="alert alert-success">Payment received. Your {{ plan_label(payment.plan) }} plan is active
+        until {{ payment.period_end|datefmt }}.{% if payment.receipt_emailed %} A copy of this receipt was emailed to {{ profile.user.email }}.{% endif %}</div>
+    {% else %}
+      <div class="alert alert-warning">This payment is {{ payment.status_label|lower }}.</div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between"><span>Receipt</span><span>{{ payment.invoice_number }}</span></div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Business</dt><dd class="col-7">{{ profile.business_name }}</dd>
+          <dt class="col-5">Plan</dt><dd class="col-7">{{ plan_label(payment.plan) }}, {{ payment.months }} month{{ "s" if payment.months != 1 }}</dd>
+          {% if payment.period_start %}<dt class="col-5">Covers</dt><dd class="col-7">{{ payment.period_start|datefmt }} to {{ payment.period_end|datefmt }}</dd>{% endif %}
+          <dt class="col-5">Amount</dt><dd class="col-7">{{ payment.amount|bdt }}</dd>
+          <dt class="col-5">Paid with</dt><dd class="col-7">{{ provider_labels.get(payment.provider, payment.provider) }}</dd>
+          <dt class="col-5">Transaction id</dt><dd class="col-7"><code>{{ payment.trx_id or "-" }}</code></dd>
+          <dt class="col-5">Paid at</dt><dd class="col-7">{{ payment.paid_at|datetimefmt }}</dd>
+          <dt class="col-5">Status</dt><dd class="col-7"><span class="tag {{ payment.status_tag }}">{{ payment.status_label }}</span></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+      <a class="btn" href="{{ url_for('vendor.plan') }}">Back to plans</a>
+      <button class="btn" type="button" onclick="window.print()">Print</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

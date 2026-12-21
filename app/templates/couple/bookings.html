@@ -4,6 +4,7 @@
 {% block title %}My bookings{% endblock %}
 
 {% macro booking_card(row) %}
+  {% set financial = financial_bookings.get(row.id) %}
   <div class="card mb-3" id="request-{{ row.id }}">
     <div class="card-header d-flex flex-wrap justify-content-between gap-2">
       <span><a href="{{ url_for('main.vendor_detail', vendor_id=row.vendor_id) }}">{{ row.vendor.business_name }}</a>
@@ -18,7 +19,7 @@
 
       {% if row.status == "alternative_proposed" %}
         <div class="alert alert-warning mt-2 mb-2">{{ row.vendor.business_name }} cannot do {{ row.service_date|datefmt }}
-          but offers <strong>{{ row.alternative_date|datefmt(weekday=true) }}</strong> instead.</div>
+          but offers <strong data-date="{{ row.alternative_date.isoformat() }}">{{ row.alternative_date|datefmt(weekday=true) }}</strong> instead.</div>
         {{ f.post_button(url_for('couple.booking_accept_alternative', booking_id=row.id), "Accept " ~ (row.alternative_date|datefmt), css="btn btn-sm") }}
         {{ f.post_button(url_for('couple.booking_cancel', booking_id=row.id), "No thanks, cancel",
                          confirm="Cancel this request?", css="btn btn-sm btn-danger-box") }}
@@ -27,9 +28,36 @@
         {{ f.post_button(url_for('couple.booking_cancel', booking_id=row.id), "Cancel request",
                          confirm="Cancel this request?", css="btn btn-sm btn-danger-box") }}
       {% elif row.status == "accepted" %}
-        <div class="small mt-2 mb-2">Confirmed. This date is blocked on the vendor's calendar for you.</div>
+        <div class="small mt-2 mb-2">The vendor has accepted your booking request.</div>
+
+        {% if financial and financial.status == "pending_deposit" %}
+          <div class="alert alert-info mt-2">
+            <strong>Deposit required: {{ financial.deposit_amount|bdt }}</strong>
+            <div class="small">Your vendor has accepted. Complete the deposit payment to confirm your booking.</div>
+          </div>
+          <a class="btn btn-primary"
+             href="{{ url_for('couple.checkout', booking_id=financial.id) }}">
+            Pay Deposit
+          </a>
+        {% elif financial and financial.status == "confirmed" %}
+          <div class="alert alert-success mt-2">Deposit paid. Your booking is confirmed.</div>
+        {% elif financial and financial.status == "awaiting_vendor" %}
+          <div class="small text-secondary mt-2">Waiting for vendor approval.</div>
+        {% endif %}
+
         {{ f.post_button(url_for('couple.booking_cancel', booking_id=row.id), "Cancel booking",
                          confirm="Cancel this booking? The vendor's date will be free again.", css="btn btn-sm btn-danger-box") }}
+      {% elif row.status == "completed" %}
+        {# Module 3, Verified Reviews & Ratings #}
+        {% set review = reviews.get(row.id) %}
+        {% if review %}
+          <div class="small mt-2 mb-2">Your review: <span class="rating">{% for _ in range(review.rating) %}&#9733;{% endfor %}</span>
+            {% if review.text %}"{{ review.text|truncate(120) }}"{% endif %}</div>
+          <a class="btn btn-sm" href="{{ url_for('couple.review_form', booking_id=row.id) }}">Change my review</a>
+        {% else %}
+          <div class="small mt-2 mb-2">The vendor marked this booking as completed. How did it go?</div>
+          <a class="btn btn-sm" href="{{ url_for('couple.review_form', booking_id=row.id) }}">Write a review</a>
+        {% endif %}
       {% endif %}
     </div>
   </div>

@@ -1,0 +1,208 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Quotation Details{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <a href="{{ url_for('couple.quote_requests') }}">
+        &larr; Back to My Quote Requests
+    </a>
+
+    <h1 class="mt-3">Quotation Details</h1>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h4>{{ quote_request.vendor_name_snapshot }}</h4>
+
+            <span class="tag">
+                {{ quote_request.category_name_snapshot }}
+            </span>
+
+            <hr>
+
+            <p>
+                <strong>Wedding date:</strong>
+                {{ quote_request.wedding_date|datefmt }}
+            </p>
+
+            <p>
+                <strong>Expected guests:</strong>
+                {{ quote_request.guest_count }}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                {{ quote_request.status|replace("_", " ")|title }}
+            </p>
+
+            <strong>Your requirements:</strong>
+            <p class="pre-line">{{ quote_request.requirements }}</p>
+        </div>
+    </div>
+
+    <h2 class="h4 mb-3">Vendor Quotations</h2>
+
+    {% for quote in quotes %}
+
+        <div class="card mb-3">
+            <div class="card-body">
+
+                <h3 class="h5">Quotation #{{ quote.revision }}</h3>
+
+                <span class="tag">{{ quote.status|title }}</span>
+
+                <div class="table-responsive mt-3">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in quote.items %}
+                                <tr>
+                                    <td>{{ item.description }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>৳{{ "%.2f"|format(item.unit_price) }}</td>
+                                    <td>৳{{ "%.2f"|format(item.line_total) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <p>
+                    Subtotal:
+                    ৳{{ "%.2f"|format(quote.subtotal) }}
+                </p>
+
+                <p>
+                    Discount:
+                    ৳{{ "%.2f"|format(quote.discount) }}
+                </p>
+
+                <h4>
+                    Total:
+                    ৳{{ "%.2f"|format(quote.total) }}
+                </h4>
+
+                {% if quote.valid_until %}
+                    <p>
+                        Valid until:
+                        {{ quote.valid_until|datefmt }}
+                    </p>
+                {% endif %}
+
+                {% if quote.notes %}
+                    <hr>
+                    <strong>Vendor notes:</strong>
+                    <p class="pre-line">{{ quote.notes }}</p>
+                {% endif %}
+
+                {% if quote.status == "offered" and quote_request.status != "booking_pending" %}
+                    <hr>
+
+                    <form method="POST">
+                        {% import "_forms.html" as f %}
+                        {{ f.csrf() }}
+
+                        <input type="hidden" name="action" value="accept_quote">
+                        <input type="hidden" name="quote_id" value="{{ quote.id }}">
+
+                        <button
+                            type="submit"
+                            class="btn btn-success"
+                            onclick="return confirm('Are you sure you want to accept this quotation?');"
+                        >
+                            Accept This Quotation
+                        </button>
+                    </form>
+                {% endif %}
+
+            </div>
+        </div>
+
+    {% else %}
+
+        <div class="card p-4 mb-4">
+            <p class="text-muted mb-0">
+                The vendor has not sent a quotation yet.
+            </p>
+        </div>
+
+    {% endfor %}
+
+    <div class="card mt-4">
+        <div class="card-body">
+
+            <h2 class="h4">Messages with Vendor</h2>
+
+            <div class="border rounded p-3 mb-3">
+
+                {% for message in messages %}
+
+                    <div class="mb-3">
+
+                        <strong>
+                            {% if message.sender_id == current_user.id %}
+                                You
+                            {% else %}
+                                Vendor
+                            {% endif %}
+                        </strong>
+
+                        <p class="mb-1 pre-line">
+                            {{ message.body }}
+                        </p>
+
+                        <small class="text-muted">
+                            {{ message.created_at }}
+                        </small>
+
+                    </div>
+
+                    <hr>
+
+                {% else %}
+
+                    <p class="text-muted mb-0">
+                        No messages yet. Start the conversation below.
+                    </p>
+
+                {% endfor %}
+
+            </div>
+
+            <form method="POST">
+                {% import "_forms.html" as f %}
+                {{ f.csrf() }}
+
+                <div class="mb-3">
+                    <label class="form-label">Write a message</label>
+
+                    <textarea
+                        class="form-control"
+                        name="body"
+                        rows="4"
+                        maxlength="2000"
+                        required
+                        placeholder="Ask the vendor about the quotation..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Send Message
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -8,9 +8,12 @@ import os
 
 from flask.cli import load_dotenv
 
-from app import create_app
+# Read .flaskenv and .env first: app/config.py reads the settings (email, Google, bKash...)
+# when the app package is imported.
+load_dotenv()
 
-load_dotenv()  # reads .flaskenv and .env
+from app import create_app  # noqa: E402
+
 app = create_app()
 
 if __name__ == "__main__":

@@ -1,0 +1,43 @@
+﻿
+{% extends "base.html" %}
+{% block title %}Incoming Quote Requests{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1>Incoming Quote Requests</h1>
+    <p class="text-secondary mb-0">Requests couples have sent to your business.</p>
+  </div>
+  <a class="btn" href="{{ url_for('vendor.dashboard') }}">Back to dashboard</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    Requests ({{ requests_list|length }})
+  </div>
+  <div class="card-body">
+    {% for item in requests_list %}
+      <div class="{% if not loop.last %}border-bottom border-2 pb-3 mb-3{% endif %}">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <strong>{{ item.category_name_snapshot }}</strong>
+          <span class="tag">{{ item.status|title }}</span>
+        </div>
+
+        <p class="mb-1">
+          <strong>Wedding date:</strong> {{ item.wedding_date|datefmt }}
+        </p>
+        <p class="mb-2">
+          <strong>Guest count:</strong> {{ item.guest_count }}
+        </p>
+
+        <a class="btn btn-sm"
+           href="{{ url_for('vendor.quote_request_detail', request_id=item.id) }}">
+          View request
+        </a>
+      </div>
+    {% else %}
+      <p class="mb-0">You haven't received any quote requests yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
