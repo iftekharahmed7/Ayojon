@@ -143,6 +143,10 @@ def _verify_successful_payment():
         booking.status = "confirmed"
         booking.confirmed_at = now
 
+        # Module 3, member 2: payment receipt for the couple, note for the vendor.
+        from ..services.notification_events import deposit_paid
+        deposit_paid(transaction)
+
         db.session.commit()
 
         current_app.logger.info(

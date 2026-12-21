@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Calendar sync{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Google Calendar</h1>
+    <div class="text-secondary">Put your wedding functions, vendor bookings, payment due dates and checklist deadlines
+      in your Google Calendar, with reminders. Ayojon keeps them up to date when something changes.</div>
+  </div>
+  <a class="btn" href="{{ url_for('notifications.index') }}">Email reminders</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Connection</div>
+      <div class="card-body">
+        {% if conn %}
+          <p class="mb-1"><span class="tag tag-approved">Connected</span>
+            {% if conn.google_email %} as <strong>{{ conn.google_email }}</strong>{% endif %}</p>
+          <p class="small text-secondary">Calendar: "Ayojon wedding".
+            Last updated: {{ conn.last_synced_at|datetimefmt if conn.last_synced_at else "not yet" }}.</p>
+          {% if conn.last_error %}<div class="alert alert-warning small py-2">Last try: {{ conn.last_error }}</div>{% endif %}
+          <div class="d-flex flex-wrap gap-2">
+            {{ f.post_button(url_for('couple.calendar_sync_now'), "Sync now", css="btn") }}
+          </div>
+          <form method="post" action="{{ url_for('couple.calendar_disconnect') }}" class="mt-3"
+                data-confirm="Disconnect Google Calendar?">
+            {{ f.csrf() }}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="remove_calendar" name="remove_calendar" value="1" checked>
+              <label class="form-check-label" for="remove_calendar">Also delete the "Ayojon wedding" calendar from Google</label>
+            </div>
+            <button class="btn btn-sm btn-danger-box" type="submit">Disconnect</button>
+          </form>
+        {% elif configured %}
+          <p>Ayojon makes its own calendar called "Ayojon wedding" in your Google account. It cannot see or change your other calendars.</p>
+          <a class="btn" href="{{ url_for('couple.calendar_connect') }}">Connect Google Calendar</a>
+        {% else %}
+          <div class="alert alert-warning mb-0">Google Calendar is not set up on this site yet. The site owner needs to add
+            <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> to <code>.env</code>.</div>
+        {% endif %}
+      </div>
+    </div>
+    <p class="small text-secondary mt-2">Deposits are shown as due {{ deposit_days }} days after the vendor accepts (never later than the day before the service).
+      The rest of a payment is shown the day before the service.</p>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">What goes in the calendar ({{ preview|length }})</div>
+      <div class="card-body p-0">
+        {% if preview %}
+          <table class="table table-sm mb-0">
+            <thead><tr><th scope="col">Date</th><th scope="col">Event</th></tr></thead>
+            <tbody>{% for day, title, kind in preview %}
+              <tr><td class="text-nowrap">{{ day }}</td><td>{{ title }}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+        {% else %}
+          <p class="p-3 mb-0 text-secondary">Nothing yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

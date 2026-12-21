@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Email outbox{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Email outbox</h1>
+    <div class="text-secondary">Every email Ayojon sent or tried to send: notifications, reminders and receipts.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {{ f.post_button(url_for('admin.send_reminders'), "Send due reminders now", css="btn") }}
+    {% if counts.get('failed') %}{{ f.post_button(url_for('admin.retry_emails'), "Try failed emails again", css="btn") }}{% endif %}
+  </div>
+</div>
+
+{% if not configured %}
+  <div class="alert alert-warning">Email is not set up, so emails are saved here as <strong>Not sent</strong>.
+    Add <code>MAIL_USERNAME</code> (a Gmail address) and <code>MAIL_PASSWORD</code> (a Google app password) to <code>.env</code> and restart.</div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-sm{% if not status %} btn-saved{% endif %}" href="{{ url_for('admin.emails') }}">All ({{ counts.values()|sum }})</a>
+  {% for key, label in [("sent", "Sent"), ("failed", "Failed"), ("queued", "Queued"), ("not_sent", "Not sent")] %}
+    <a class="btn btn-sm{% if status == key %} btn-saved{% endif %}" href="{{ url_for('admin.emails', status=key) }}">{{ label }} ({{ counts.get(key, 0) }})</a>
+  {% endfor %}
+</div>
+
+{% for row in rows %}
+  <details class="card mb-2">
+    <summary class="card-body py-2 d-flex flex-wrap justify-content-between gap-2">
+      <span><span class="tag {{ row.status_tag }}">{{ row.status_label }}</span> <strong>{{ row.subject }}</strong></span>
+      <span class="small text-secondary">to {{ row.to_email }} &middot; {{ row.created_at|datetimefmt }}</span>
+    </summary>
+    <div class="card-body pt-0">
+      {% if row.error %}<div class="small text-secondary mb-2">{{ row.error }}</div>{% endif %}
+      <pre class="email-body mb-0">{{ row.body }}</pre>
+    </div>
+  </details>
+{% else %}
+  <p class="text-secondary">No emails yet.</p>
+{% endfor %}
+
+{% if pages > 1 %}
+  <nav aria-label="Pages" class="mt-3"><ul class="pagination">
+    {% for number in range(1, pages + 1) %}
+      <li class="page-item{% if number == page %} active{% endif %}"><a class="page-link" href="{{ url_for('admin.emails', status=status or none, page=number) }}">{{ number }}</a></li>
+    {% endfor %}
+  </ul></nav>
+{% endif %}
+{% endblock %}

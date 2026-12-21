@@ -9,6 +9,7 @@ from ..auth.routes import check_login
 from ..extensions import db
 from ..models import (ActivityLog, CeremonyTemplate, ChecklistTemplate, ServiceCategory, User,
                       VendorProfile, WeddingProject, utcnow)
+from ..services.notification_events import vendor_decision
 from ..utils import (clean, clean_multiline, get_setting, is_valid_email, log_activity, parse_int,
                      parse_time, set_setting)
 from . import bp
@@ -96,6 +97,7 @@ def vendor_approve(vendor_id):
     vendor.reviewed_at = utcnow()
     vendor.reviewed_by = current_user
     log_activity("vendor.approved", vendor.business_name)
+    vendor_decision(vendor)                 # Module 3: in-app notification and email
     db.session.commit()
     flash(f"{vendor.business_name} approved. It now appears in the vendor list.", "success")
     return redirect(url_for("admin.vendors"))
@@ -118,6 +120,7 @@ def vendor_reject(vendor_id):
     vendor.reviewed_at = utcnow()
     vendor.reviewed_by = current_user
     log_activity("vendor.approval_removed" if was_approved else "vendor.rejected", vendor.business_name)
+    vendor_decision(vendor)                 # Module 3: in-app notification and email
     db.session.commit()
     flash(f"{vendor.business_name} rejected. The vendor can see your reason and apply again.", "success")
     return redirect(url_for("admin.vendors"))
