@@ -156,6 +156,9 @@ footer.site-footer { border-top: 3px solid var(--ay-ink); margin-top: 3rem; padd
 .img-ph.photo-short { aspect-ratio: 6 / 1; }
 .btn-saved { --bs-btn-bg: #e4f1e0; }
 .btn-current { --bs-btn-bg: var(--ay-red); --bs-btn-color: #fff; }
+
+/* Map-pin icon on the "Google Maps" button of each vendor card */
+.icon-pin { width: 1em; height: 1em; vertical-align: -0.125em; fill: var(--ay-red); }
 .map-box { border: 2px solid var(--ay-ink); height: 34rem; background: #e8e8e8; font-family: inherit; z-index: 0; }
 .map-small { height: 18rem; }
 .map-sticky { position: sticky; top: 1rem; }

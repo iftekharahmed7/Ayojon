@@ -120,7 +120,14 @@
               {% if search.date %}<div class="mb-2">{{ v.free_tag(vendor, search.date) }}</div>{% endif %}
               <div class="d-flex flex-wrap gap-2 mt-auto">
                 {{ v.save_button(vendor, vendor.id in my_wedding) }}
-                {% if vendor.is_on_map %}<button class="btn btn-sm" type="button" data-show-pin="{{ vendor.id }}">Show on map</button>{% endif %}
+                {% if vendor.is_on_map %}
+                  <button class="btn btn-sm" type="button" data-show-pin="{{ vendor.id }}">Show on map</button>
+                  <a class="btn btn-sm" target="_blank" rel="noopener"
+                     href="https://www.google.com/maps/search/?api=1&query={{ vendor.latitude }},{{ vendor.longitude }}"
+                     title="Open {{ vendor.business_name }} in Google Maps (new tab)">
+                    <svg class="icon-pin" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0a5 5 0 0 0-5 5c0 3.6 5 11 5 11s5-7.4 5-11a5 5 0 0 0-5-5zm0 7.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>
+                    Google Maps</a>
+                {% endif %}
               </div>
             </div>
           </div>

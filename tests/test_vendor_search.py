@@ -144,6 +144,22 @@ def test_vendor_page_shows_map_rating_and_availability(app, client, demo):
     assert "map-pins" not in page(client, f"/vendors/{banani}")
 
 
+def test_each_vendor_card_links_to_google_maps(app, client, demo):
+    banani = vendor_id(app, "bananilake@ayojon.test")
+    with app.app_context():
+        profile = db.session.get(VendorProfile, banani)
+        lat, lng = profile.latitude, profile.longitude
+    html = page(client, "/vendors")
+    link = f"https://www.google.com/maps/search/?api=1&query={lat},{lng}"
+    assert link in html
+    assert html.count(">\n                    Google Maps</a>") == html.count('data-show-pin="')   # one per card on the map
+
+    with app.app_context():                                         # no location: no button
+        db.session.get(VendorProfile, banani).latitude = None
+        db.session.commit()
+    assert link not in page(client, "/vendors")
+
+
 def test_vendor_name_cannot_break_the_map(app, client, demo):
     with app.app_context():
         vendor = VendorProfile.query.filter_by(business_name="Henna Haat").one()
