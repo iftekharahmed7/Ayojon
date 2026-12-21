@@ -2,8 +2,9 @@
 
 seed_base()  safe to run many times; only adds what is missing.
 seed_demo()  demo accounts and vendors for local development only.
+seed_demo_extras()  Module 3 demo data: past weddings with reviews, two vendors on a paid plan.
 """
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from . import constants as c
@@ -12,7 +13,7 @@ from .models import (AddOn, Ceremony, CeremonyTemplate, ChecklistTemplate, Guest
                      PackageInclusion, ServiceCategory, Setting, User, VendorBookedDate, VendorProfile, WeddingProject,
                      utcnow)
 from .services.checklist import build_checklist
-from .utils import today_bd
+from .utils import get_setting, today_bd
 
 DEFAULT_CATEGORIES = [
     "Venue", "Catering", "Photography", "Cinematography", "Decoration",
@@ -184,14 +185,51 @@ DEMO_BOOKED_DAYS = {
 # Caterers charge per guest.
 PER_GUEST_VENDORS = {"rupali@ayojon.test", "royalcatering@ayojon.test"}
 
-# Demo ratings (average stars, number of ratings) until couples can write reviews in Module 3.
-DEMO_RATINGS = {
-    "shapla@ayojon.test": (4.3, 41), "rupali@ayojon.test": (4.6, 58), "alokchitro@ayojon.test": (4.7, 33),
-    "phoolbari@ayojon.test": (4.1, 17), "mayabi@ayojon.test": (4.4, 22), "gulshanlake@ayojon.test": (4.8, 36),
-    "bananilake@ayojon.test": (4.5, 29), "dhanmondirooftop@ayojon.test": (3.9, 14),
-    "lenslace@ayojon.test": (4.8, 64), "royalcatering@ayojon.test": (4.2, 47),
-    "glowbridal@ayojon.test": (4.6, 25), "royaldecor@ayojon.test": (4.0, 19),
+# Module 3, Verified Reviews & Ratings: demo reviews. Each one belongs to a COMPLETED booking of a
+# demo couple whose wedding has already happened, so the stars in search are real averages.
+# vendor email: [(stars, review), ...]
+DEMO_REVIEWS = {
+    "shapla@ayojon.test": [(5, "Hall was clean and the staff kept to the schedule. Parking was easy for our guests."),
+                           (4, "Good hall for the price. The sound system needed a fix at the start."),
+                           (4, "Spacious dining floor and the food service flowed well.")],
+    "rupali@ayojon.test": [(5, "The kacchi was the talk of the wedding. They served everyone without a delay."),
+                           (5, "Rezala and borhani were excellent. The team came early to set up."),
+                           (4, "Tasty food, but the firni ran short near the end.")],
+    "alokchitro@ayojon.test": [(5, "Lovely candid photos and the online gallery came within three weeks."),
+                               (5, "Calm team. They caught every family moment at the holud."),
+                               (4, "Great photos. The printed album took longer than promised.")],
+    "phoolbari@ayojon.test": [(4, "Beautiful marigold stage for our holud."),
+                              (4, "Fresh flowers and on time. The entrance gate was smaller than the sample photo.")],
+    "mayabi@ayojon.test": [(5, "A natural bridal look that lasted the whole night."),
+                           (4, "Good makeup, but she arrived 30 minutes late.")],
+    "gulshanlake@ayojon.test": [(5, "The lakeside lawn at night was magical and the valet service was smooth."),
+                                (5, "Very professional management. Worth the price."),
+                                (4, "Beautiful venue. The service charge added up.")],
+    "bananilake@ayojon.test": [(5, "Nice view and a helpful manager."),
+                               (4, "Good hall. The stage area felt a bit small for 500 guests.")],
+    "dhanmondirooftop@ayojon.test": [(4, "Perfect for a small holud, with lovely fairy lights."),
+                                     (3, "Nice rooftop but it got very hot. Ask for fans.")],
+    "lenslace@ayojon.test": [(5, "Stunning photos and a fun team."),
+                             (5, "Our parents cried when they saw the photos. Worth it."),
+                             (5, "Quick delivery and great editing.")],
+    "royalcatering@ayojon.test": [(4, "Rich Mughlai menu. Our guests loved the roast."),
+                                  (4, "Good food. The serving staff needed better coordination.")],
+    "glowbridal@ayojon.test": [(5, "Saree draping and makeup were perfect for all three events."),
+                               (4, "Lovely work. The studio was busy, so we waited a bit.")],
+    "royaldecor@ayojon.test": [(4, "The grand stage looked just like the design."),
+                               (4, "Good lighting and walkway. Table flowers cost extra.")],
+    "hennahaat@ayojon.test": [(5, "Beautiful bridal mehendi with a deep colour."),
+                              (5, "Kind artists. They did twenty guests as well.")],
 }
+# Demo couples whose weddings already happened (they wrote the demo reviews).
+DEMO_PAST_COUPLES = [
+    ("Farhana Rahman", "pastcouple1@ayojon.test"), ("Sabbir Hossain", "pastcouple2@ayojon.test"),
+    ("Tahmina Akter", "pastcouple3@ayojon.test"), ("Rakib Hasan", "pastcouple4@ayojon.test"),
+    ("Nadia Islam", "pastcouple5@ayojon.test"), ("Mehedi Hasan", "pastcouple6@ayojon.test"),
+]
+# Module 3, Vendor Plans & Featured Listings: demo vendors on a paid plan, so the "Ad" box shows.
+DEMO_PLANS = {"lenslace@ayojon.test": "premium", "gulshanlake@ayojon.test": "standard"}
+
 # (vendor, package): (what is not included, possible extra charges), one item per line.
 DEMO_PACKAGE_DETAILS = {
     ("shapla@ayojon.test", "Evening Hall Booking"): ("Food and drinks\nDecoration", "Overtime: 20,000 taka per hour"),
@@ -224,14 +262,13 @@ DEMO_GUESTS = [
 
 def fill_demo_details():
     """Add the Module 2 details to the demo vendors, also the ones made before Module 2.
-    Never changes something a vendor has already filled in."""
-    for email, (average, count) in DEMO_RATINGS.items():
+    Never changes something a vendor has already filled in. (Ratings now come from real reviews:
+    see seed_demo_reviews.)"""
+    for email in {vendor[2] for vendor in DEMO_VENDORS}:
         user = User.query.filter_by(email=email).first()
         profile = user.vendor_profile if user is not None else None
         if profile is None:
             continue
-        if profile.rating_count == 0:
-            profile.rating_avg, profile.rating_count = average, count
         for package in profile.packages:
             exclusions, extra_charges = DEMO_PACKAGE_DETAILS.get((email, package.name), ("", ""))
             package.exclusions = package.exclusions or exclusions
@@ -308,3 +345,91 @@ def seed_demo():
 
     db.session.commit()
     return created
+
+
+def seed_demo_extras():
+    """Module 3 demo data on top of seed_demo(): past couples with reviews, two featured vendors.
+    `flask seed --demo` runs it. Kept apart so the older tests see the same demo data as before."""
+    created = seed_demo_reviews()
+    seed_demo_plans()
+    db.session.commit()
+    return created
+
+
+def seed_demo_reviews():
+    """Module 3: demo couples with completed bookings and their reviews. Safe to run again."""
+    from . import booking_models as b
+    from .booking_models import BookingRequest
+    from .review_models import Review
+    from .services.reviews import recalculate
+
+    created = []
+    couples = []
+    for index, (name, email) in enumerate(DEMO_PAST_COUPLES):
+        user = User.query.filter_by(email=email).first()
+        if user is None:
+            user = User(name=name, email=email, phone=f"0171500{index:04d}", role=c.ROLE_COUPLE)
+            user.set_password(DEMO_PASSWORD)
+            wedding = today_bd() - timedelta(days=40 + 30 * index)
+            db.session.add(WeddingProject(owner=user, title=f"{name.split()[0]}'s wedding", wedding_date=wedding,
+                                          city="Dhaka", tradition="muslim", total_budget=Decimal("1000000"),
+                                          expected_guest_count=300))
+            db.session.add(user)
+            created.append(("couple (past wedding, wrote reviews)", email))
+        couples.append(user)
+    db.session.flush()
+
+    turn = 0
+    for vendor_email, rows in DEMO_REVIEWS.items():
+        vendor_user = User.query.filter_by(email=vendor_email).first()
+        profile = vendor_user.vendor_profile if vendor_user is not None else None
+        if profile is None or not profile.packages:
+            continue
+        for stars, text in rows:
+            couple = couples[turn % len(couples)]
+            turn += 1
+            project = couple.project
+            booking = BookingRequest.query.filter_by(project_id=project.id, vendor_id=profile.id).first()
+            if booking is None:
+                package = profile.starting_package
+                day = project.wedding_date
+                # Dated like a real booking: asked 90 days before, done on the day.
+                booking = BookingRequest(
+                    project=project, vendor=profile, package=package, package_name=package.name,
+                    service_date=day, guest_count=project.expected_guest_count, status=b.COMPLETED,
+                    created_at=datetime.combine(day - timedelta(days=90), time(10)),
+                    decided_at=datetime.combine(day - timedelta(days=88), time(10)),
+                    completed_at=datetime.combine(day, time(22)))
+                db.session.add(booking)
+                db.session.flush()
+            if Review.query.filter_by(booking_request_id=booking.id).first() is None:
+                written = datetime.combine(booking.service_date + timedelta(days=4), time(12))
+                db.session.add(Review(booking=booking, vendor_id=profile.id, user_id=couple.id, rating=stars, text=text,
+                                      created_at=written, updated_at=written))
+        db.session.flush()
+        recalculate(profile.id)
+    return created
+
+
+def seed_demo_plans():
+    """Module 3: put two demo vendors on a paid plan (a demo payment), so the featured box shows."""
+    from .plan_models import PAID, PlanPayment, VendorProfileView
+
+    today = today_bd()
+    for email, plan in DEMO_PLANS.items():
+        user = User.query.filter_by(email=email).first()
+        profile = user.vendor_profile if user is not None else None
+        if profile is None or (profile.plan_expires_on is not None and profile.plan_expires_on >= today):
+            continue
+        end = today + timedelta(days=c.PLAN_DAYS_PER_MONTH - 1)
+        price = Decimal(get_setting(c.PLAN_PRICE_SETTING[plan]))
+        db.session.add(PlanPayment(
+            vendor=profile, plan=plan, months=1, amount=price, provider="demo",
+            invoice_number=f"PLAN-DEMO-{profile.id}-{today:%Y%m%d}", trx_id=f"DEMO-SEED-{profile.id}-{today:%Y%m%d}",
+            status=PAID, period_start=today, period_end=end, paid_at=utcnow()))
+        profile.plan, profile.plan_expires_on = plan, end
+        # A month of demo profile views for the analytics page.
+        for days_ago in range(30):
+            day = today - timedelta(days=days_ago)
+            if VendorProfileView.query.filter_by(vendor_id=profile.id, day=day).first() is None:
+                db.session.add(VendorProfileView(vendor_id=profile.id, day=day, views=4 + (days_ago * 7) % 11))

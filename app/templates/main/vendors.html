@@ -77,6 +77,27 @@
   </div>
 </form>
 
+{# Module 3: Vendor Plans & Featured Listings. Paid placement, so it is clearly marked as an ad. #}
+{% if featured %}
+  <section class="featured-box mb-4" aria-labelledby="featured-title">
+    <h2 class="h3 mb-2" id="featured-title"><span class="tag tag-ad">Ad</span> Featured vendors</h2>
+    <p class="small text-secondary mb-2">These vendors pay for a featured listing. The results below are not changed by it.</p>
+    <div class="row g-2">
+      {% for vendor in featured %}
+        <div class="col-md-4">
+          <div class="card h-100"><div class="card-body py-2">
+            <a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=vendor.id, date=search.date.isoformat() if search.date else none) }}">{{ vendor.business_name }}</a>
+            <div class="small"><span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span></div>
+            <div class="small">{{ v.rating(vendor) }}</div>
+            <div class="small">{{ v.start_price(vendor) }}</div>
+            {% if search.date %}<div class="small mt-1">{{ v.free_tag(vendor, search.date) }}</div>{% endif %}
+          </div></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
 <h2 class="mb-3" id="results">{{ total }} vendor{{ "s" if total != 1 }} found</h2>
 
 <div class="row g-4">

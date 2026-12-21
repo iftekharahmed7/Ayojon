@@ -1,6 +1,6 @@
 import re
 
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from .. import constants as c
@@ -8,6 +8,7 @@ from ..extensions import db
 from ..models import (AddOn, Package, PackageInclusion, PortfolioPhoto, ServiceCategory, VendorBookedDate,
                       VendorProfile, utcnow)
 from ..services.bookings import holding_booking
+from ..services.plans import current_plan, photo_limit, plan_label
 
 from ..services.uploads import delete_photo_file, save_photo
 from ..utils import (clean, clean_multiline, format_date, is_valid_email, log_activity, normalise_phone,
@@ -173,7 +174,8 @@ def dashboard():
     today = today_bd()
     return render_template("vendor/dashboard.html", profile=profile, today=today,
                            booked_dates=[row for row in profile.booked_dates if row.date >= today],
-                           max_photos=current_app.config["MAX_PORTFOLIO_PHOTOS"])
+                           max_photos=photo_limit(profile),
+                           plan=current_plan(profile), plan_label=plan_label)
 
 
 @bp.route("/profile/edit", methods=["GET", "POST"])
@@ -428,9 +430,10 @@ def photo_upload():
         flash("Choose at least one photo to upload.", "danger")
         return redirect(url_for("vendor.dashboard"))
 
-    room_left = current_app.config["MAX_PORTFOLIO_PHOTOS"] - len(profile.photos)
+    limit = photo_limit(profile)           # Module 3: paid plans allow more photos
+    room_left = limit - len(profile.photos)
     if len(files) > room_left:
-        flash(f"You can keep up to {current_app.config['MAX_PORTFOLIO_PHOTOS']} photos. "
+        flash(f"Your {plan_label(current_plan(profile))} plan keeps up to {limit} photos. "
               f"You have room for {max(room_left, 0)} more.", "danger")
         return redirect(url_for("vendor.dashboard"))
 

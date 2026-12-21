@@ -5,6 +5,7 @@ from ..api.search import visible_vendor
 from ..booking_models import BookingRequest
 from ..extensions import db
 from ..models import Package, Booking
+from ..review_models import Review
 from ..services import bookings as service
 from ..utils import clean_multiline, format_bdt, parse_date, parse_int, today_bd
 from . import bp, current_project
@@ -50,6 +51,9 @@ def bookings():
             if row.status in (b.DECLINED, b.CANCELLED, b.COMPLETED)
         ],
         financial_bookings=financial_bookings,
+        # Module 3, Verified Reviews & Ratings: the review of each completed booking
+        reviews={review.booking_request_id: review for review in
+                 Review.query.filter(Review.booking_request_id.in_(request_ids)).all()} if request_ids else {},
     )
 
 

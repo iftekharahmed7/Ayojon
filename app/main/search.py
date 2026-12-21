@@ -12,6 +12,7 @@ from flask_login import current_user
 from .. import constants as c
 from ..api.search import search_vendors
 from ..models import ServiceCategory, ShortlistItem
+from ..services.plans import featured_vendors
 from ..utils import clean, format_bdt, parse_date, parse_int, today_bd
 
 PER_PAGE = 8
@@ -195,6 +196,8 @@ def search_page():
         "page": page, "pages": pages,
         "page_links": [(number, url_for("main.vendors", **link_args, page=number)) for number in range(1, pages + 1)],
         "pins": map_pins(vendors, search["date"]),
+        # Module 3 vendor plans: paid vendors that match this search, shown in a box marked "Ad".
+        "featured": featured_vendors(vendors) if page == 1 else [],
         "map_city": map_city(search, vendors),
         "categories": ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all(),
         "sort_options": SORT_OPTIONS, "rating_options": RATING_OPTIONS,

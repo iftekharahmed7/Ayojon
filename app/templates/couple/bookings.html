@@ -47,6 +47,17 @@
 
         {{ f.post_button(url_for('couple.booking_cancel', booking_id=row.id), "Cancel booking",
                          confirm="Cancel this booking? The vendor's date will be free again.", css="btn btn-sm btn-danger-box") }}
+      {% elif row.status == "completed" %}
+        {# Module 3, Verified Reviews & Ratings #}
+        {% set review = reviews.get(row.id) %}
+        {% if review %}
+          <div class="small mt-2 mb-2">Your review: <span class="rating">{% for _ in range(review.rating) %}&#9733;{% endfor %}</span>
+            {% if review.text %}"{{ review.text|truncate(120) }}"{% endif %}</div>
+          <a class="btn btn-sm" href="{{ url_for('couple.review_form', booking_id=row.id) }}">Change my review</a>
+        {% else %}
+          <div class="small mt-2 mb-2">The vendor marked this booking as completed. How did it go?</div>
+          <a class="btn btn-sm" href="{{ url_for('couple.review_form', booking_id=row.id) }}">Write a review</a>
+        {% endif %}
       {% endif %}
     </div>
   </div>

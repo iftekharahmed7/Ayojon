@@ -3,6 +3,8 @@ from flask_login import current_user
 
 from ..extensions import db
 from ..models import Ceremony, ServiceCategory, VendorProfile, WeddingProject
+from ..services import plans
+from ..services import reviews as review_service
 from . import bp
 from .search import date_to_check, map_pins, my_wedding_ids, search_page
 
@@ -29,10 +31,15 @@ def vendor_detail(vendor_id):
     if not visible and not (is_owner or is_admin):
         abort(404)
     day, date_error = date_to_check()
+    if visible and not (is_owner or is_admin):
+        plans.record_view(vendor)          # Module 3 vendor plans: analytics
     return render_template(
         "main/vendor_detail.html", vendor=vendor, is_owner=is_owner, visible=visible,
         day=day, date_error=date_error, in_my_wedding=vendor.id in my_wedding_ids(),
         pins=map_pins([vendor], day),
+        # Module 3, Verified Reviews & Ratings
+        reviews=review_service.reviews_of_vendor(vendor.id), stars=review_service.star_counts(vendor.id),
+        featured=plans.is_featured(vendor),
     )
 
 

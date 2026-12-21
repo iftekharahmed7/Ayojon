@@ -1,0 +1,28 @@
+{# The reviews list. Needs: reviews, stars (from app/services/reviews.py). #}
+{% set total = stars.values()|sum %}
+{% if total %}
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      {% for value, count in stars.items() %}
+        <div class="d-flex align-items-center gap-2 small mb-1">
+          <span class="text-nowrap" style="width:3.2rem">{{ value }} &#9733;</span>
+          <div class="meter flex-grow-1" aria-hidden="true"><span style="width: {{ (100 * count / total)|round|int }}%"></span></div>
+          <span class="text-nowrap" style="width:2rem">{{ count }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% for review in reviews %}
+  <div class="review mb-3">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <span><span class="rating" aria-label="{{ review.rating }} out of 5 stars">{% for _ in range(review.rating) %}&#9733;{% endfor %}</span><span class="text-secondary" aria-hidden="true">{% for _ in range(5 - review.rating) %}&#9734;{% endfor %}</span>
+        <strong class="ms-1">{{ review.author_name }}</strong></span>
+      <span class="small text-secondary">{{ review.created_at|datetimefmt }}</span>
+    </div>
+    <div class="small"><span class="tag tag-approved">Verified booking</span> {{ review.booking.service_date.strftime("%B %Y") }}{% if review.booking.package_name %} &middot; {{ review.booking.package_name }}{% endif %}</div>
+    {% if review.text %}<p class="pre-line mb-0 mt-1">{{ review.text }}</p>{% endif %}
+  </div>
+{% else %}
+  <p class="text-secondary">No reviews yet. Couples can review a vendor after a completed booking.</p>
+{% endfor %}

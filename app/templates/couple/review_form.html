@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Review {{ booking.vendor.business_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-9 col-lg-7">
+    <h1 class="mb-1">{{ "Change your review" if review else "Review" }} of {{ booking.vendor.business_name }}</h1>
+    <p class="text-secondary">Your booking on {{ booking.service_date|datefmt(weekday=true) }}{% if booking.package_name %} ({{ booking.package_name }}){% endif %}.
+      Other couples will see your first name, your stars and what you write.</p>
+
+    <form method="post" novalidate>
+      {{ f.csrf() }}
+      <fieldset class="mb-3">
+        <legend class="form-label">Stars <span class="req" aria-hidden="true">*</span></legend>
+        <div class="star-pick">
+          {% for value in stars %}
+            <input class="visually-hidden" type="radio" id="rating-{{ value }}" name="rating" value="{{ value }}"
+                   {% if form.rating|string == value|string %}checked{% endif %}>
+            <label for="rating-{{ value }}" title="{{ value }} star{{ 's' if value != 1 }}">{{ value }} &#9733;</label>
+          {% endfor %}
+        </div>
+        {% if errors.rating %}<div class="invalid-feedback d-block">{{ errors.rating }}</div>{% endif %}
+      </fieldset>
+      {{ f.textarea("text", "Your review", form, errors, rows=5, maxlength=max_text,
+                    help="What went well, what could be better? Up to " ~ max_text ~ " characters.") }}
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn" type="submit">{{ "Save changes" if review else "Post review" }}</button>
+        <a class="btn" href="{{ url_for('couple.bookings') }}">Back</a>
+      </div>
+    </form>
+    {% if review %}
+      <div class="mt-3">{{ f.post_button(url_for('couple.review_delete', booking_id=booking.id), "Delete my review",
+                                         confirm="Delete your review?", css="btn btn-sm btn-danger-box") }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

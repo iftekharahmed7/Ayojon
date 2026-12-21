@@ -63,6 +63,9 @@
       </table></div>
     {% endif %}
 
+    <h2 class="mt-4 mb-3" id="reviews">Reviews {% if vendor.rating_count %}<span class="h3 fw-normal">{{ v.rating(vendor) }}</span>{% endif %}</h2>
+    {% include "main/_reviews.html" %}
+
     <h2 class="mt-4 mb-3">Portfolio</h2>
     <div class="row g-2">
       {% for photo in vendor.photos %}

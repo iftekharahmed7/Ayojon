@@ -10,7 +10,7 @@ import pytest
 
 from app.extensions import db
 from app.models import Package, ServiceCategory, ShortlistItem, User, VendorBookedDate, VendorProfile
-from app.seed import DEMO_PASSWORD, seed_demo
+from app.seed import DEMO_PASSWORD, seed_demo, seed_demo_reviews
 from app.utils import today_bd
 
 from .conftest import login, logout
@@ -22,6 +22,8 @@ WEDDING = today_bd() + timedelta(days=120)      # the demo couple's wedding date
 def demo(app):
     with app.app_context():
         seed_demo()
+        seed_demo_reviews()       # Module 3: the ratings come from reviews of completed bookings
+        db.session.commit()
 
 
 def page(client, url):
@@ -73,7 +75,8 @@ def test_search_filters(app, client, demo):
     assert names(page(client, f"/vendors?category={venue}&min_price=200000&max_price=4,00,000")) == [
         "Banani Lake View", "Dhanmondi Rooftop Venue"]
     top = names(page(client, "/vendors?rating=4.5"))
-    assert "Lens &amp; Lace Photography" in top and "Royal Decor" not in top and "Henna Haat" not in top
+    # Ratings come from the demo reviews (Module 3): Lens & Lace 5.0, Royal Decor 4.0, Dhanmondi 3.5
+    assert "Lens &amp; Lace Photography" in top and "Royal Decor" not in top and "Dhanmondi Rooftop Venue" not in top
     assert "No vendors match" in page(client, "/vendors?city=Barishal")
 
 
@@ -88,7 +91,7 @@ def test_search_sorting_and_pages(app, client, demo):
     first, second = page(client, "/vendors"), page(client, "/vendors?page=2")
     assert len(names(first)) == 8 and len(names(second)) == 5
     assert not set(names(first)) & set(names(second))
-    assert "Henna Haat" in names(second)                                       # not rated yet, so last
+    assert names(second)[-1] == "Dhanmondi Rooftop Venue"                      # lowest rated, so last
     assert len(pins(first)) == 13                                              # the map shows every page
     assert names(page(client, "/vendors?page=99")) == names(second)
     links = re.findall(r'href="(/vendors\?[^"]*page=\d[^"]*)"', page(client, "/vendors?_external=1&sort=name"))
@@ -240,7 +243,7 @@ def test_package_per_guest_exclusions_and_extra_charges(app, client, approved_ve
 
 
 def test_demo_data_can_be_added_to_an_old_database(app, demo):
-    """A laptop that was set up before Module 2 gets the ratings without losing a vendor's own text."""
+    """A laptop that was set up before Module 2 gets the details and ratings without losing a vendor's own text."""
     with app.app_context():
         lens = VendorProfile.query.filter_by(business_name="Lens & Lace Photography").one()
         lens.rating_avg, lens.rating_count = None, 0
@@ -248,4 +251,7 @@ def test_demo_data_can_be_added_to_an_old_database(app, demo):
         silver.exclusions, silver.extra_charges = "My own text", ""
         db.session.commit()
         seed_demo()
-        assert lens.rating_avg == 4.8 and silver.exclusions == "My own text" and silver.extra_charges
+        seed_demo_reviews()       # Module 3: the rating is worked out again from the reviews
+        db.session.commit()
+        assert lens.rating_avg == 5.0 and lens.rating_count == 3
+        assert silver.exclusions == "My own text" and silver.extra_charges

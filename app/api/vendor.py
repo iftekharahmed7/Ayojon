@@ -1,8 +1,9 @@
 """Feature 01: Vendor Profile & Package Management."""
-from flask import current_app, g, jsonify, request, url_for
+from flask import g, jsonify, request, url_for
 
 from ..extensions import db
 from ..models import AddOn, Package, PackageInclusion, PortfolioPhoto
+from ..services.plans import photo_limit
 from ..services.uploads import delete_photo_file, save_photo
 from ..utils import log_activity
 from ..vendor.routes import read_addon_form, read_package_form, read_profile_form
@@ -227,7 +228,7 @@ def upload_photo():
     file = request.files.get("photo")
     if file is None or not file.filename:
         return error("Send the image as form-data in a field called 'photo'.", 400)
-    limit = current_app.config["MAX_PORTFOLIO_PHOTOS"]
+    limit = photo_limit(g.profile)          # Module 3: paid plans allow more photos
     if len(g.profile.photos) >= limit:
         return error(f"You can keep up to {limit} photos. Delete one first.", 400)
     filename, problem = save_photo(file)

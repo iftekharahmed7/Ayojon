@@ -2,7 +2,8 @@
 import pytest
 
 from app.models import Package, ServiceCategory
-from app.seed import DEMO_PASSWORD, seed_demo
+from app.extensions import db
+from app.seed import DEMO_PASSWORD, seed_demo, seed_demo_reviews
 
 from .conftest import login
 
@@ -11,6 +12,8 @@ from .conftest import login
 def couple(app, client):
     with app.app_context():
         seed_demo()
+        seed_demo_reviews()       # Module 3: vendor ratings come from reviews
+        db.session.commit()
     login(client, "couple@ayojon.test", DEMO_PASSWORD)
     return client
 
@@ -36,7 +39,7 @@ def test_choosing_packages(app, couple):
 def test_comparing_three_packages(app, couple):
     html = compare(couple, ids(app, "Silver", "Gold", "Three Event Package"))
     assert "Package Comparison Results" in html
-    assert "4.8" in html and "4.7" in html                                # ratings
+    assert "5.0" in html and "4.7" in html                                # ratings (from the demo reviews)
     assert "Not Included" in html and "Possible Extra Charges" in html
     assert "Extra hour: 5,000 taka" in html and "Drone shots" in html
     assert "Free on" in html                                              # on the couple's wedding date
