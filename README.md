@@ -29,7 +29,7 @@ SQLite in development, PostgreSQL in production.
 | Module 4: Gmail (Flask-Mail) | Done (outbox without keys) | `app/services/mailer.py` |
 | Module 4: Google Calendar API | Done (needs Google keys) | see 3.2b |
 | Module 4: Google Maps | Done (OpenStreetMap without a key) | `app/static/js/maps.js`, `app/templates/main/_map_files.html` |
-| Module 4: Claude API / OpenAI API, AI planner and vendor matching | Done (simple rules without a key) | `app/couple/planner.py`, `app/services/ai_planner.py`, `app/services/ai_chat.py` |
+| Module 4: AI planner and vendor matching with the Gemini API (Claude / OpenAI also supported) | Done (simple rules without a key) | `app/couple/planner.py`, `app/services/ai_planner.py`, `app/services/ai_chat.py` |
 
 Extra pieces that the requirements imply:
 
@@ -159,7 +159,7 @@ The keys go in `.env` (see `.env.example`), then restart.
 | SSLCOMMERZ sandbox | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | the SSLCOMMERZ button shows an error |
 | Google Calendar | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the calendar page explains it is not set up |
 | Google Maps | `GOOGLE_MAPS_API_KEY` | the free OpenStreetMap map |
-| AI | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` (`AI_PROVIDER` picks) | the chatbot says it is not connected; the planner uses simple rules |
+| AI (the team uses Gemini) | `GEMINI_API_KEY` (free, Google AI Studio). `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` also work; `AI_PROVIDER` picks | the chatbot says it is not connected; the planner uses simple rules |
 
 - **Emails and calendar updates** run in a background thread right after the database is saved
   (`app/services/background.py`), so pages stay fast and nothing is sent for a change that was not saved.

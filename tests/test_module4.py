@@ -274,3 +274,26 @@ def test_payment_gateway_callbacks_do_not_need_the_login_cookie(client):
         response = client.post(url, data={"tran_id": "AYJ-unknown"})
         assert response.status_code == 404 and b"Payment record not found" in response.data
     assert client.get("/couple/bookings").status_code == 302                  # other couple pages still need a login
+
+
+def test_planner_with_gemini_reads_a_long_answer(app, client, demo, monkeypatch, no_ai_keys):
+    """The team's AI is Gemini. A full plan in Bangla can be longer than a chat reply (4,000 characters)."""
+    with app.app_context():
+        gold = Package.query.filter_by(name="Gold").one().id
+        from app.models import ServiceCategory
+        photo = str(ServiceCategory.query.filter_by(name="Photography").one().id)
+    plan = {"summary": "বাজেটের মধ্যে একটি পরিকল্পনা। " * 160,          # about 4,800 characters
+            "tips": ["আগে ফটোগ্রাফার বুক করুন।"],
+            "picks": [{"package_id": gold, "reason": "ভালো রিভিউ এবং বাজেটের মধ্যে।"}]}
+    answer = {"candidates": [{"content": {"parts": [{"text": "```json\n" + json.dumps(plan, ensure_ascii=False) + "\n```"}]},
+                              "finishReason": "STOP"}]}
+    assert len(json.dumps(plan, ensure_ascii=False)) > ai_chat.MAX_REPLY_CHARS
+    http = FakeHTTP(answer)
+    monkeypatch.setenv("GEMINI_API_KEY", "free-key")
+    monkeypatch.setattr(ai_chat.urllib.request, "urlopen", http)
+    as_couple(client)
+    html = client.post("/couple/planner", data={"category": [photo], "wishes": "ক্যান্ডিড ছবি চাই"}).get_data(as_text=True)
+    assert "Made by Gemini (Google)" in html and "ভালো রিভিউ এবং বাজেটের মধ্যে।" in html
+    body = json.loads(http.requests[0].data)
+    assert body["generationConfig"]["maxOutputTokens"] == ai_planner.PLAN_TOKENS
+    assert http.requests[0].get_header("X-goog-api-key") == "free-key"

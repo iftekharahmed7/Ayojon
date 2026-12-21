@@ -1,8 +1,8 @@
 """The AI assistant behind the chatbot (Module 2.4) and the AI planner (Module 4).
 
-Module 4 adds the APIs named in the requirements: the Claude API (Anthropic) and the OpenAI API, next
-to the original Gemini. Put one key in .env; with more than one, AI_PROVIDER picks (anthropic,
-openai or gemini):
+The team uses Gemini (free key from Google AI Studio): GEMINI_API_KEY in .env is all it needs.
+Module 4 also supports the Claude API (Anthropic) and the OpenAI API, named in the requirements.
+With more than one key, AI_PROVIDER picks (anthropic, openai or gemini):
     ANTHROPIC_API_KEY  (model: ANTHROPIC_MODEL, default claude-haiku-5-5)
     OPENAI_API_KEY     (model: OPENAI_MODEL, default gpt-6-luna)
     GEMINI_API_KEY     (model: GEMINI_MODEL)
@@ -217,7 +217,7 @@ def plain_text(text):
     return re.sub(r"\n{3,}", "\n\n", text)
 
 
-def extract_text(data):
+def extract_text(data, max_chars=MAX_REPLY_CHARS):
     """The reply text from a generateContent answer, or AIUnavailable."""
     if not isinstance(data, dict):
         raise AIUnavailable("error")
@@ -237,7 +237,7 @@ def extract_text(data):
                             else "error")
     if candidate.get("finishReason") == "MAX_TOKENS":
         text += " ..."
-    return text[:MAX_REPLY_CHARS]
+    return text[:max_chars]
 
 
 def _google_error_text(exc):
@@ -315,7 +315,7 @@ def ask(system_text, messages, max_tokens=MAX_REPLY_TOKENS, max_chars=MAX_REPLY_
     }
     data = _first_answer(json.dumps(body).encode("utf-8"), _key("gemini"), bangla)
     try:
-        return extract_text(data)[:max_chars]
+        return extract_text(data, max_chars)
     except AIUnavailable as exc:
         raise AIUnavailable(exc.reason, bangla) from None
 

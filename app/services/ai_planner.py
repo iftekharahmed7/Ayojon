@@ -1,4 +1,4 @@
-"""Module 4: Ayojon AI planner and vendor matching (Claude / OpenAI / Gemini, see ai_chat.py).
+"""Module 4: Ayojon AI planner and vendor matching (Gemini; Claude and OpenAI also work, see ai_chat.py).
 
 The requirements say the planner "builds a practical plan grounded in real vendor listings and never
 invents vendors, prices or availability". So the work is split:
@@ -34,7 +34,9 @@ MAX_WISHES = 500
 MAX_REASON = 300
 MAX_SUMMARY = 900
 MAX_TIPS = 4
-PLAN_TOKENS = 1500
+# Room for the whole JSON plan. Gemini's newer models also spend part of this on "thinking".
+PLAN_TOKENS = 4096
+PLAN_CHARS = 12000
 
 
 # ----- 1. the real options ------------------------------------------------------------------
@@ -145,7 +147,7 @@ def make_plan(project, categories, wishes="", custom_plan=None, use_ai=True):
     if use_ai and ai_chat.is_configured() and by_id:
         system_text, question = _prompt(project, categories, targets, options, wishes, bangla)
         try:
-            data = _parse(ai_chat.ask(system_text, [("user", question)], max_tokens=PLAN_TOKENS, max_chars=12000))
+            data = _parse(ai_chat.ask(system_text, [("user", question)], max_tokens=PLAN_TOKENS, max_chars=PLAN_CHARS))
         except ai_chat.AIUnavailable as exc:
             data, note = None, exc.message
         if data is not None:
