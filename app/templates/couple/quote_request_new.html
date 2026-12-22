@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Request a Quote{% endblock %}
+{% block content %}
+<h1 class="mb-1">Request a Quote</h1>
+<p class="text-secondary">Tell {{ vendor.business_name }} what you need. They will review your request and send you a quotation.</p>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Your requirements</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('couple.quote_request_new', vendor_id=vendor.id) }}">
+          {{ f.csrf() }}
+
+          <div class="mb-3">
+            <label class="form-label" for="wedding_date">Wedding date</label>
+            <input class="form-control" type="date" id="wedding_date" name="wedding_date"
+                   value="{{ form_data.wedding_date }}" min="{{ today.isoformat() }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="guest_count">Expected number of guests</label>
+            <input class="form-control" type="number" id="guest_count" name="guest_count"
+                   value="{{ form_data.guest_count }}" min="1" max="5000" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="requirements">Describe what you need</label>
+            <textarea class="form-control" id="requirements" name="requirements"
+                      rows="5" minlength="10" maxlength="3000" required>{{ form_data.requirements }}</textarea>
+            <div class="form-text">Minimum 10 characters. Include services, preferences, budget, or other important details.</div>
+          </div>
+
+          <button class="btn" type="submit">Send Quote Request</button>
+          <a class="btn" href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">Back to vendor</a>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">{{ vendor.business_name }}</div>
+      <div class="card-body">
+        <span class="tag">{{ vendor.category.name }}</span>
+        <span class="tag">{{ vendor.city }}</span>
+        {% if vendor.description %}
+          <p class="mt-3">{{ vendor.description }}</p>
+        {% endif %}
+        <p class="small text-secondary mb-0">
+          Your wedding: {{ project.title }},
+          {{ project.wedding_date|datefmt(weekday=true) }}.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

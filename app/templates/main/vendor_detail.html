@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% import "main/_vendor_bits.html" as v with context %}
 {% block title %}{{ vendor.business_name }}{% endblock %}
 {% block scripts %}{% if pins %}{% include "main/_map_files.html" %}{% endif %}{% endblock %}
@@ -102,6 +102,7 @@
         </form>
         
         {% if visible and current_user.is_authenticated and current_user.is_couple %}
+          <a class="btn mt-3" href="{{ url_for('couple.quote_request_new', vendor_id=vendor.id) }}">Request a Quote</a>
           <a class="btn mt-3" href="{{ url_for('couple.booking_new', vendor_id=vendor.id, date=day.isoformat() if day else none) }}">Request a booking</a>
         {% endif %}
         
@@ -123,3 +124,4 @@
   </div>
 </div>
 {% endblock %}
+
