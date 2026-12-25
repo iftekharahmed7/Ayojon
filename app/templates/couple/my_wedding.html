@@ -1,37 +1,133 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% import "_forms.html" as f %}
 {% import "main/_vendor_bits.html" as v with context %}
+
 {% block title %}My Wedding{% endblock %}
+
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
     <h1 class="mb-1">My Wedding</h1>
-    <div class="text-secondary">The vendors you saved for {{ project.wedding_date|datefmt(weekday=true) }}.</div>
+    <div class="text-secondary">
+      Your booked and saved vendors for {{ project.wedding_date|datefmt(weekday=true) }}.
+    </div>
   </div>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn" href="{{ url_for('main.vendors') }}">Find more vendors</a>
-    {% if total %}<a class="btn" href="{{ url_for('couple.builder_new') }}">Build a package</a>{% endif %}
+    {% if total %}
+      <a class="btn" href="{{ url_for('couple.builder_new') }}">Build a package</a>
+    {% endif %}
   </div>
 </div>
 
-{% for category, vendors in groups %}
-  <h2 class="mt-4 mb-2">{{ category }}</h2>
-  <div class="table-box"><div class="table-responsive"><table class="table align-middle">
-    <thead><tr><th scope="col">Vendor</th><th scope="col">Rating</th><th scope="col">Price</th><th scope="col">Your date</th><th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead>
-    <tbody>
-      {% for vendor in vendors %}
-        <tr>
-          <td><a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">{{ vendor.business_name }}</a>
-            <div class="small text-secondary">{{ vendor.city }}, {{ vendor.contact_phone }}</div></td>
-          <td class="text-nowrap">{{ v.rating(vendor) }}</td>
-          <td>{{ v.start_price(vendor) }}</td>
-          <td>{% if vendor.is_free_on(project.wedding_date) %}<span class="tag tag-approved">Free</span>{% else %}<span class="tag tag-overdue">Booked</span>{% endif %}</td>
-          <td class="text-end">{{ f.post_button(url_for('couple.my_wedding_remove', vendor_id=vendor.id), "Remove", css="btn btn-sm btn-danger-box") }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table></div></div>
-{% else %}
-  <div class="alert alert-info">You have not saved any vendors yet. Find a vendor you like and click "Add to My Wedding".</div>
-{% endfor %}
+{% if booked_total %}
+  <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+    <h2 class="mb-0">Booked Vendors</h2>
+    <span class="tag tag-approved">{{ booked_total }} booked</span>
+  </div>
+
+  <p class="text-secondary small">
+    Vendors automatically added after successful booking confirmation.
+  </p>
+
+  {% for category, bookings in booked_groups %}
+    <h3 class="mt-3 mb-2">{{ category }}</h3>
+    <div class="table-box">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Rating</th>
+              <th>Booking Amount</th>
+              <th>Your Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in bookings %}
+              {% set vendor = booking.vendor %}
+              <tr>
+                <td>
+                  <a class="fw-bold"
+                     href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">
+                    {{ vendor.business_name }}
+                  </a>
+                  <div class="small text-secondary">
+                    {{ vendor.city }}, {{ vendor.contact_phone }}
+                  </div>
+                  <div class="small text-secondary">
+                    Booking #{{ booking.id }}
+                  </div>
+                </td>
+                <td class="text-nowrap">{{ v.rating(vendor) }}</td>
+                <td>৳{{ "%.2f"|format(booking.agreed_amount) }}</td>
+                <td>{{ booking.wedding_date|datefmt }}</td>
+                <td><span class="tag tag-approved">Booked</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if saved_groups %}
+  <h2 class="mt-4 mb-2">Saved Vendors</h2>
+
+  {% for category, vendors in saved_groups %}
+    <h3 class="mt-3 mb-2">{{ category }}</h3>
+    <div class="table-box">
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Rating</th>
+              <th>Price</th>
+              <th>Your Date</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vendor in vendors %}
+              <tr>
+                <td>
+                  <a class="fw-bold"
+                     href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">
+                    {{ vendor.business_name }}
+                  </a>
+                  <div class="small text-secondary">
+                    {{ vendor.city }}, {{ vendor.contact_phone }}
+                  </div>
+                </td>
+                <td class="text-nowrap">{{ v.rating(vendor) }}</td>
+                <td>{{ v.start_price(vendor) }}</td>
+                <td>
+                  {% if vendor.is_free_on(project.wedding_date) %}
+                    <span class="tag tag-approved">Free</span>
+                  {% else %}
+                    <span class="tag tag-overdue">Booked</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  {{ f.post_button(url_for('couple.my_wedding_remove', vendor_id=vendor.id), "Remove", css="btn btn-sm btn-danger-box") }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if not total %}
+  <div class="alert alert-info">
+    You haven't booked or saved any vendors yet.
+    Find a vendor you like and add them to My Wedding.
+  </div>
+{% endif %}
+
 {% endblock %}

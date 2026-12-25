@@ -23,26 +23,24 @@ def firebase_service_worker():
     return response
 
 
-
 @bp.post("/register")
 @login_required
 def register_device():
     data = request.get_json(silent=True) or {}
-    fid = data.get("fid")
+    token = data.get("token")
 
-    if not isinstance(fid, str) or not fid.strip() or len(fid) > 255:
-        return jsonify({"error": "A valid Firebase installation ID is required."}), 400
+    if not isinstance(token, str) or not token.strip() or len(token) > 255:
+        return jsonify({"error": "A valid Firebase messaging token is required."}), 400
 
-    fid = fid.strip()
+    token = token.strip()
 
     try:
-        device = PushDevice.query.filter_by(fid=fid).first()
+        device = PushDevice.query.filter_by(fid=token).first()
 
         if device:
-            # A browser may be used by a different logged-in account later.
             device.user_id = current_user.id
         else:
-            device = PushDevice(user_id=current_user.id, fid=fid)
+            device = PushDevice(user_id=current_user.id, fid=token)
             db.session.add(device)
 
         db.session.commit()
@@ -51,6 +49,7 @@ def register_device():
 
     except Exception:
         db.session.rollback()
+        current_app.logger.exception("Firebase device registration failed.")
         return jsonify({"error": "Device registration failed."}), 500
 
 
@@ -58,14 +57,14 @@ def register_device():
 @login_required
 def unregister_device():
     data = request.get_json(silent=True) or {}
-    fid = data.get("fid")
+    token = data.get("token")
 
-    if not isinstance(fid, str) or not fid.strip():
-        return jsonify({"error": "A valid Firebase installation ID is required."}), 400
+    if not isinstance(token, str) or not token.strip():
+        return jsonify({"error": "A valid Firebase messaging token is required."}), 400
 
     try:
         device = PushDevice.query.filter_by(
-            fid=fid.strip(),
+            fid=token.strip(),
             user_id=current_user.id,
         ).first()
 
@@ -77,4 +76,5 @@ def unregister_device():
 
     except Exception:
         db.session.rollback()
+        current_app.logger.exception("Firebase device unregistration failed.")
         return jsonify({"error": "Device unregistration failed."}), 500

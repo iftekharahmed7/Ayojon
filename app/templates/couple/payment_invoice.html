@@ -1,0 +1,127 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Invoice | Ayojon{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a href="{{ url_for('couple.payment_history') }}" class="btn btn-outline-secondary">
+            Back to Payment History
+        </a>
+        <button onclick="window.print()" class="btn btn-primary">
+            Print / Save as PDF
+        </button>
+    </div>
+
+    <div class="card shadow-sm mx-auto invoice-card">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">AYOJON</h2>
+                    <p class="text-muted mb-0">Wedding Planning Platform</p>
+                </div>
+                <div class="text-end">
+                    <h3 class="fw-bold mb-1">INVOICE</h3>
+                    <p class="text-muted mb-0">AYJ-INV-{{ "%06d"|format(payment.id) }}</p>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-muted text-uppercase">Invoice Details</h6>
+                    <p><strong>Invoice Number:</strong> AYJ-INV-{{ "%06d"|format(payment.id) }}</p>
+                    <p><strong>Payment Date:</strong>
+                        {{ (payment.verified_at or payment.created_at).strftime("%d %B %Y, %I:%M %p") }}
+                    </p>
+                    <p><strong>Booking Reference:</strong> #{{ booking.id }}</p>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-muted text-uppercase">Payment Information</h6>
+                    <p><strong>Payment Method:</strong>
+                        {{ payment.provider|replace("_", " ")|title }}
+                    </p>
+                    <p><strong>Transaction ID:</strong>
+                        {{ payment.provider_transaction_id or payment.provider_invoice_number or payment.merchant_reference }}
+                    </p>
+                    <p><strong>Status:</strong> <span class="badge bg-success">Paid</span></p>
+                </div>
+            </div>
+
+            <h6 class="text-muted text-uppercase mb-3">Booking Payment Summary</h6>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <tbody>
+                        <tr>
+                            <td>Total Booking Amount</td>
+                            <td class="text-end fw-semibold">
+                                ৳{{ "%.2f"|format(total_amount) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Deposit Paid (Successful Payments)</td>
+                            <td class="text-end text-success fw-semibold">
+                                ৳{{ "%.2f"|format(total_paid) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="fw-bold">Remaining Balance</td>
+                            <td class="text-end text-danger fw-bold">
+                                ৳{{ "%.2f"|format(remaining_amount) }}
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th>Current Invoice Payment</th>
+                            <th class="text-end">
+                                ৳{{ "%.2f"|format(payment.amount) }}
+                            </th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="mt-5 pt-4 border-top text-center">
+                <h5 class="fw-bold">Thank you for choosing Ayojon!</h5>
+                <p class="text-muted mb-0">This is a computer-generated payment receipt.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .invoice-card {
+        max-width: 900px;
+    }
+
+    @media print {
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        body {
+            background: white !important;
+        }
+
+        .no-print,
+        nav,
+        footer {
+            display: none !important;
+        }
+
+        .invoice-card {
+            max-width: 100%;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .invoice-card .card-body {
+            padding: 0 !important;
+        }
+    }
+</style>
+{% endblock %}

@@ -460,6 +460,15 @@ class QuoteRequest(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
+    # Link this quotation request to the original availability-approved request.
+    booking_request_id = db.Column(
+        db.Integer,
+        db.ForeignKey("booking_requests.id", ondelete="RESTRICT"),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
+
     # Who requested the quotation and which wedding it belongs to.
     project_id = db.Column(
         db.Integer,
@@ -510,6 +519,7 @@ class QuoteRequest(db.Model):
     project = db.relationship("WeddingProject")
     couple = db.relationship("User", foreign_keys=[couple_id])
     vendor = db.relationship("VendorProfile", foreign_keys=[vendor_id])
+    booking_request = db.relationship("BookingRequest")
 
 
 

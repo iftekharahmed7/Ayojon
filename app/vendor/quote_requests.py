@@ -7,7 +7,9 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import QuoteMessage, QuoteRequest, VendorQuote, QuotationItem
+from ..models import Booking, QuoteMessage, QuoteRequest, VendorQuote, QuotationItem
+from ..services import bookings as booking_service
+from ..services.bookings import BookingError
 from ..services.notifications import create_notification
 from ..utils import today_bd
 from . import bp
@@ -91,6 +93,124 @@ def quote_request_detail(request_id):
                     "vendor.quote_request_detail",
                     request_id=request_id,
                 )
+            )
+
+        # VENDOR FINAL BOOKING DECISION
+        if action in ("final_approve", "final_reject"):
+            booking = Booking.query.filter_by(
+                request_id=quote_request.id
+            ).first()
+
+            if (
+                booking is None
+                or booking.status != "awaiting_vendor"
+                or quote_request.status != "booking_pending"
+                or booking.quote is None
+                or booking.quote.status != "accepted"
+            ):
+                flash(
+                    "There is no pending final booking decision for this request.",
+                    "warning",
+                )
+                return redirect(
+                    url_for("vendor.quote_request_detail", request_id=request_id)
+                )
+
+            availability = booking.booking_request
+
+            if (
+                availability is None
+                or availability.project_id != quote_request.project_id
+                or availability.vendor_id != vendor_id
+                or availability.service_date != booking.wedding_date
+                or availability.status != "accepted"
+            ):
+                flash(
+                    "The linked availability approval is invalid. "
+                    "Please review the booking before proceeding.",
+                    "danger",
+                )
+                return redirect(
+                    url_for("vendor.quote_request_detail", request_id=request_id)
+                )
+
+            if action == "final_approve":
+                booking.status = "pending_deposit"
+                quote_request.status = "booking_approved"
+
+                create_notification(
+                    user_id=quote_request.couple_id,
+                    title="Your booking has been approved",
+                    message=(
+                        f"{quote_request.vendor_name_snapshot} gave final approval "
+                        "to your booking. You can now pay the deposit."
+                    ),
+                    link=url_for(
+                        "couple.checkout",
+                        booking_id=booking.id,
+                    ),
+                )
+
+                db.session.commit()
+                flash(
+                    "Final approval completed. The couple can now pay the deposit.",
+                    "success",
+                )
+
+            else:
+                try:
+                    booking_service.cancel(availability, "vendor")
+                except BookingError as exc:
+                    db.session.rollback()
+                    flash(str(exc), "danger")
+                    return redirect(
+                        url_for(
+                            "vendor.quote_request_detail",
+                            request_id=request_id,
+                        )
+                    )
+
+                # The availability cancellation listener marks the financial
+                # booking cancelled. Keep the final vendor decision explicit.
+                booking.status = "declined"
+                quote_request.status = "booking_declined"
+
+                create_notification(
+                    user_id=quote_request.couple_id,
+                    title="Your booking was declined",
+                    message=(
+                        f"{quote_request.vendor_name_snapshot} declined the "
+                        "booking after reviewing your accepted quotation. "
+                        "The reserved date has been released."
+                    ),
+                    link=url_for(
+                        "couple.quote_request_detail",
+                        request_id=quote_request.id,
+                    ),
+                )
+
+                db.session.commit()
+                flash(
+                    "Booking declined. The reserved availability date has been released.",
+                    "success",
+                )
+
+            return redirect(
+                url_for("vendor.quote_request_detail", request_id=request_id)
+            )
+
+        if action != "send_quote":
+            abort(400)
+
+        # Do not create another quotation after a financial booking exists.
+        if Booking.query.filter_by(request_id=quote_request.id).first() is not None:
+            flash(
+                "A booking already exists for this quote request. "
+                "A new quotation cannot be submitted.",
+                "warning",
+            )
+            return redirect(
+                url_for("vendor.quote_request_detail", request_id=request_id)
             )
 
         # VENDOR QUOTATION SUBMISSION
@@ -257,9 +377,14 @@ def quote_request_detail(request_id):
         .all()
     )
 
+    booking = Booking.query.filter_by(
+        request_id=quote_request.id
+    ).first()
+
     return render_template(
         "vendor/quote_request_detail.html",
         quote_request=quote_request,
+        booking=booking,
         quotes=quotes,
         messages=messages,
         today=today_bd(),

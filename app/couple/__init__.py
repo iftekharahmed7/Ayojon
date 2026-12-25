@@ -1,4 +1,4 @@
-"""Couple area - Module 1 (features 2, 3 and 4) and Module 2.
+﻿"""Couple area - Module 1 (features 2, 3 and 4) and Module 2.
 
 One file per feature so each teammate can work without touching the others:
     project.py             1.2 Wedding Project Setup & Auto Checklist (project part + dashboard)
@@ -24,6 +24,7 @@ bp = Blueprint("couple", __name__, url_prefix="/couple")
 PAYMENT_CALLBACKS = {
     "couple.bkash_callback",
     "couple.sslcommerz_success", "couple.sslcommerz_fail", "couple.sslcommerz_cancel", "couple.sslcommerz_ipn",
+    "couple.shurjopay_return", "couple.shurjopay_cancel",
 }
 
 
@@ -52,3 +53,7 @@ def current_project():
 from . import builder, ceremonies, chat, checklist, guests, my_wedding, package_comparison, bookings, budget, project, quote_requests, payments  # noqa: E402,F401
 # Module 3 (reviews, calendar sync) and Module 4 (AI planner, bKash deposits)
 from . import bkash_deposit, calendar_sync, planner, reviews  # noqa: E402,F401
+
+
+
+from . import payment_history  # noqa: E402,F401

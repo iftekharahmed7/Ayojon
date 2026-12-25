@@ -10,7 +10,7 @@ from flask_login import current_user
 from ..api.search import visible_vendor
 from ..extensions import db
 from ..models import Booking, QuoteMessage, QuoteRequest, VendorQuote
-from ..services.bookings import BookingError, create_request
+from ..booking_models import BookingRequest
 from ..services.notifications import create_notification
 from ..utils import today_bd
 from . import bp, current_project
@@ -25,26 +25,69 @@ def quote_request_new(vendor_id):
         flash("This vendor is currently unavailable.", "warning")
         return redirect(url_for("main.vendors"))
 
+    raw_date = request.values.get("wedding_date") or request.args.get("date")
+    if not raw_date:
+        raw_date = project.wedding_date.isoformat()
+
     form_data = {
-        "wedding_date": request.form.get(
-            "wedding_date", project.wedding_date.isoformat()
-        ),
+        "wedding_date": raw_date,
         "guest_count": request.form.get(
             "guest_count", str(project.expected_guest_count)
         ),
         "requirements": request.form.get("requirements", ""),
     }
 
+    try:
+        wedding_date = date.fromisoformat(raw_date)
+        if wedding_date < today_bd():
+            raise ValueError
+    except (TypeError, ValueError):
+        flash("Please choose a valid wedding date that is not in the past.", "warning")
+        return redirect(url_for("main.vendor_detail", vendor_id=vendor.id))
+
+    # A quotation can only be requested after this vendor has accepted
+    # the couple's availability request for this exact project and date.
+    approved_booking = (
+        BookingRequest.query
+        .filter_by(
+            project_id=project.id,
+            vendor_id=vendor.id,
+            service_date=wedding_date,
+            status="accepted",
+        )
+        .order_by(BookingRequest.id.desc())
+        .first()
+    )
+
+    if approved_booking is None:
+        flash(
+            "You can request a quotation only after this vendor confirms "
+            "your booking availability for the selected date.",
+            "warning",
+        )
+        return redirect(url_for("main.vendor_detail", vendor_id=vendor.id))
+
+    existing_quote_request = QuoteRequest.query.filter_by(
+        booking_request_id=approved_booking.id
+    ).first()
+
+    if existing_quote_request is not None:
+        if (
+            existing_quote_request.couple_id != current_user.id
+            or existing_quote_request.project_id != project.id
+        ):
+            abort(404)
+
+        flash("You already have a quote conversation for this booking.", "info")
+        return redirect(
+            url_for(
+                "couple.quote_request_detail",
+                request_id=existing_quote_request.id,
+            )
+        )
+
     if request.method == "POST":
         errors = []
-
-        try:
-            wedding_date = date.fromisoformat(form_data["wedding_date"])
-            if wedding_date < today_bd():
-                errors.append("The wedding date cannot be in the past.")
-        except ValueError:
-            wedding_date = None
-            errors.append("Please enter a valid wedding date.")
 
         try:
             guest_count = int(form_data["guest_count"])
@@ -68,6 +111,7 @@ def quote_request_new(vendor_id):
                 flash(error, "danger")
         else:
             quote_request = QuoteRequest(
+                booking_request_id=approved_booking.id,
                 project_id=project.id,
                 couple_id=current_user.id,
                 vendor_id=vendor.id,
@@ -80,14 +124,17 @@ def quote_request_new(vendor_id):
 
             db.session.add(quote_request)
             db.session.flush()
-            # Module 3, member 2: tell the vendor (in-app notification and email).
+
             from ..services.notification_events import new_quote_request
             new_quote_request(quote_request)
             db.session.commit()
 
             flash("Your quote request has been sent to the vendor.", "success")
             return redirect(
-                url_for("couple.quote_request_new", vendor_id=vendor.id)
+                url_for(
+                    "couple.quote_request_detail",
+                    request_id=quote_request.id,
+                )
             )
 
     return render_template(
@@ -136,7 +183,7 @@ def quote_request_detail(request_id):
     if request.method == "POST":
         action = request.form.get("action", "send_message")
 
-        if action == "accept_quote":
+        if action == "reject_quote":
             try:
                 quote_id = int(request.form.get("quote_id", ""))
             except (TypeError, ValueError):
@@ -154,12 +201,123 @@ def quote_request_detail(request_id):
                 request_id=quote_request.id
             ).first()
 
-            if existing_booking:
-                flash("A booking already exists for this request.", "info")
+            if existing_booking is not None:
+                flash(
+                    "This quotation already has a booking decision and can no longer be rejected.",
+                    "warning",
+                )
                 return redirect(
                     url_for(
-                        "couple.checkout",
-                        booking_id=existing_booking.id,
+                        "couple.quote_request_detail",
+                        request_id=request_id,
+                    )
+                )
+
+            latest_quote = max(
+                quote_request.quotes,
+                key=lambda item: item.revision,
+                default=None,
+            )
+
+            if latest_quote is None or latest_quote.id != quote.id:
+                flash(
+                    "Only the latest quotation revision can be rejected.",
+                    "warning",
+                )
+            elif quote.status != "offered":
+                flash(
+                    "This quotation is no longer available to reject.",
+                    "warning",
+                )
+            else:
+                quote.status = "rejected"
+
+                create_notification(
+                    user_id=quote_request.vendor.user_id,
+                    title="Quotation rejected by couple",
+                    message=(
+                        f"The couple rejected quotation revision "
+                        f"#{quote.revision} for "
+                        f"{quote_request.category_name_snapshot}."
+                    ),
+                    link=url_for(
+                        "vendor.quote_request_detail",
+                        request_id=quote_request.id,
+                    ),
+                )
+
+                db.session.commit()
+                flash(
+                    "You rejected the quotation. You can continue discussing your requirements with the vendor.",
+                    "success",
+                )
+
+            return redirect(
+                url_for(
+                    "couple.quote_request_detail",
+                    request_id=request_id,
+                )
+            )
+
+        if action == "accept_quote":
+            try:
+                quote_id = int(request.form.get("quote_id", ""))
+            except (TypeError, ValueError):
+                abort(400)
+
+            quote = VendorQuote.query.filter_by(
+                id=quote_id,
+                request_id=quote_request.id,
+            ).first()
+
+            if quote is None:
+                abort(404)
+
+            latest_quote = max(
+                quote_request.quotes,
+                key=lambda item: item.revision,
+                default=None,
+            )
+
+            if latest_quote is None or latest_quote.id != quote.id:
+                flash(
+                    "Only the latest quotation revision can be accepted.",
+                    "warning",
+                )
+                return redirect(
+                    url_for(
+                        "couple.quote_request_detail",
+                        request_id=request_id,
+                    )
+                )
+
+            existing_booking = Booking.query.filter_by(
+                request_id=quote_request.id
+            ).first()
+
+            if existing_booking:
+                if existing_booking.status in (
+                    "awaiting_vendor",
+                    "pending_deposit",
+                    "confirmed",
+                ):
+                    flash("A booking already exists for this request.", "info")
+                    return redirect(
+                        url_for(
+                            "couple.checkout",
+                            booking_id=existing_booking.id,
+                        )
+                    )
+
+                flash(
+                    "This booking was already declined or cancelled. "
+                    "Contact the vendor if you need further assistance.",
+                    "warning",
+                )
+                return redirect(
+                    url_for(
+                        "couple.quote_request_detail",
+                        request_id=request_id,
                     )
                 )
 
@@ -187,18 +345,20 @@ def quote_request_detail(request_id):
                 rounding=ROUND_HALF_UP,
             )
 
-            # Create the Member 4 booking request first.
-            # The vendor must accept it before the couple can pay.
-            try:
-                booking_request = create_request(
-                    project,
-                    quote_request.vendor,
-                    quote_request.wedding_date,
-                    quote_request.guest_count,
-                    quote_request.requirements,
+            # Reuse the exact availability request already accepted by the vendor.
+            booking_request = quote_request.booking_request
+            if (
+                booking_request is None
+                or booking_request.project_id != quote_request.project_id
+                or booking_request.vendor_id != quote_request.vendor_id
+                or booking_request.service_date != quote_request.wedding_date
+                or booking_request.status != "accepted"
+            ):
+                flash(
+                    "The vendor's availability approval is no longer valid. "
+                    "Please contact the vendor before proceeding.",
+                    "warning",
                 )
-            except BookingError as exc:
-                flash(exc.message, "warning")
                 return redirect(
                     url_for(
                         "couple.quote_request_detail",

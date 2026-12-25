@@ -11,6 +11,11 @@ from ..extensions import db, csrf
 from ..models import Booking, PaymentTransaction
 from ..api.sslcommerz import SSLCOMMERZError, create_payment, validate_payment
 from . import bp, current_project
+from ..api.shurjopay import (
+    ShurjoPayError,
+    create_payment as shurjopay_create_payment,
+    verify_payment as shurjopay_verify_payment,
+)
 
 
 def _checkout_redirect(booking_id):
@@ -375,3 +380,196 @@ def sslcommerz_ipn():
     """Process SSLCOMMERZ server-to-server payment notifications."""
 
     return _verify_successful_payment()
+
+
+# -------------------------------------------------------------------
+# ShurjoPay deposit payment integration
+# -------------------------------------------------------------------
+
+@bp.post("/checkout/<int:booking_id>/pay/shurjopay")
+def start_shurjopay_payment(booking_id):
+    booking = Booking.query.filter_by(
+        id=booking_id,
+        project_id=current_project().id,
+    ).first_or_404()
+
+    if booking.status != "pending_deposit":
+        flash("This booking is not awaiting a deposit payment.", "warning")
+        return _checkout_redirect(booking.id)
+
+    amount = Decimal(str(booking.deposit_amount))
+
+    if amount <= 0:
+        flash("The deposit amount is invalid.", "danger")
+        return _checkout_redirect(booking.id)
+
+    reference = f"AYJ-{booking.id}-{uuid4().hex[:12]}"
+
+    transaction = PaymentTransaction(
+        booking_id=booking.id,
+        provider="shurjopay",
+        merchant_reference=reference,
+        amount=amount,
+        currency="BDT",
+        status="pending",
+        idempotency_key=reference,
+    )
+
+    db.session.add(transaction)
+    db.session.commit()
+
+    try:
+        result = shurjopay_create_payment(
+            amount=amount,
+            order_id=reference,
+            return_url=url_for(
+                "couple.shurjopay_return",
+                _external=True,
+            ),
+            cancel_url=url_for(
+                "couple.shurjopay_cancel",
+                _external=True,
+            ),
+            customer_name=current_user.name or "Ayojon Customer",
+            customer_phone=current_user.phone or "01700000000",
+            customer_email=current_user.email,
+            client_ip=request.remote_addr or "127.0.0.1",
+        )
+
+        if (
+            str(result.get("customer_order_id")) != reference
+            or Decimal(str(result.get("amount"))) != amount
+            or str(result.get("currency", "")).upper() != "BDT"
+        ):
+            raise ShurjoPayError(
+                "ShurjoPay returned mismatched checkout details."
+            )
+
+        transaction.provider_invoice_number = str(
+            result["sp_order_id"]
+        )
+        db.session.commit()
+
+        return redirect(result["checkout_url"])
+
+    except ShurjoPayError as exc:
+        db.session.rollback()
+        transaction = db.session.get(PaymentTransaction, transaction.id)
+        if transaction and transaction.status == "pending":
+            transaction.status = "failed"
+            db.session.commit()
+
+        current_app.logger.warning(
+            "ShurjoPay initiation failed: %s", exc
+        )
+        flash(f"Could not start ShurjoPay payment: {exc}", "danger")
+        return _checkout_redirect(booking.id)
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Unexpected ShurjoPay initiation error."
+        )
+        flash("Could not start the payment. Please try again.", "danger")
+        return _checkout_redirect(booking.id)
+
+
+def _process_shurjopay_callback():
+    sp_order_id = (request.args.get("order_id") or "").strip()
+
+    if not sp_order_id:
+        return "ShurjoPay order ID is missing.", 400
+
+    transaction = PaymentTransaction.query.filter_by(
+        provider="shurjopay",
+        provider_invoice_number=sp_order_id,
+    ).first()
+
+    if transaction is None:
+        return "ShurjoPay payment record not found.", 404
+
+    if transaction.status == "success":
+        flash("Deposit payment was already verified.", "success")
+        return _checkout_redirect(transaction.booking_id)
+
+    try:
+        result = shurjopay_verify_payment(sp_order_id)
+
+        verified_amount = Decimal(str(result.get("amount")))
+        discount_amount = Decimal(
+            str(result.get("discount_amount", "0") or "0")
+        )
+
+        valid = (
+            str(result.get("sp_code")) == "1000"
+            and str(result.get("order_id")) == sp_order_id
+            and str(result.get("customer_order_id"))
+                == transaction.merchant_reference
+            and str(result.get("currency", "")).upper() == "BDT"
+            and verified_amount == Decimal(str(transaction.amount))
+            and discount_amount == Decimal("0")
+        )
+
+        if not valid:
+            if transaction.status == "pending":
+                transaction.status = "failed"
+                db.session.commit()
+
+            flash(
+                "ShurjoPay could not verify this payment as successful.",
+                "warning",
+            )
+            return _checkout_redirect(transaction.booking_id)
+
+        booking = transaction.booking
+
+        transaction.status = "success"
+        transaction.provider_transaction_id = (
+            str(result.get("bank_trx_id") or "").strip()
+            if str(result.get("bank_trx_id") or "").strip() not in ("0", "")
+            else sp_order_id
+        )
+        transaction.verified_at = datetime.utcnow()
+
+        booking.status = "confirmed"
+        booking.confirmed_at = datetime.utcnow()
+
+        from ..services.notification_events import deposit_paid
+        deposit_paid(transaction)
+
+        db.session.commit()
+
+        flash("ShurjoPay deposit verified. Your booking is confirmed!", "success")
+        return _checkout_redirect(booking.id)
+
+    except (ShurjoPayError, InvalidOperation, TypeError, ValueError):
+        db.session.rollback()
+        current_app.logger.exception(
+            "ShurjoPay payment verification failed."
+        )
+        flash(
+            "Payment verification could not be completed. "
+            "Your booking has not been confirmed.",
+            "warning",
+        )
+        return _checkout_redirect(transaction.booking_id)
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Unexpected ShurjoPay callback error."
+        )
+        flash("Could not complete payment verification.", "danger")
+        return _checkout_redirect(transaction.booking_id)
+
+
+@bp.get("/payments/shurjopay/return")
+@csrf.exempt
+def shurjopay_return():
+    return _process_shurjopay_callback()
+
+
+@bp.get("/payments/shurjopay/cancel")
+@csrf.exempt
+def shurjopay_cancel():
+    return _process_shurjopay_callback()

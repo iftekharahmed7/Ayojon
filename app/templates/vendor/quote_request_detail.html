@@ -153,6 +153,65 @@
     <p class="text-muted">No quotations have been sent yet.</p>
   {% endfor %}
 
+  {% if booking and booking.status == "awaiting_vendor" and quote_request.status == "booking_pending" %}
+  <div class="card border-warning mb-4">
+    <div class="card-body">
+      <h2 class="h4">Final booking decision required</h2>
+      <p>
+        The couple has accepted quotation #{{ booking.quote.revision }}.
+        Review the booking before making your final decision.
+      </p>
+
+      <dl>
+        <dt>Wedding date</dt>
+        <dd>{{ booking.wedding_date|datefmt }}</dd>
+
+        <dt>Agreed amount</dt>
+        <dd>&#2547;{{ "%.2f"|format(booking.agreed_amount) }}</dd>
+
+        <dt>Deposit required (20%)</dt>
+        <dd>&#2547;{{ "%.2f"|format(booking.deposit_amount) }}</dd>
+      </dl>
+
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post">
+          {% import "_forms.html" as f %}
+          {{ f.csrf() }}
+          <input type="hidden" name="action" value="final_approve">
+          <button
+            type="submit"
+            class="btn btn-success"
+            onclick="return confirm('Give final approval to this booking? The couple will be allowed to pay the deposit.');"
+          >
+            Give Final Approval
+          </button>
+        </form>
+
+        <form method="post">
+          {% import "_forms.html" as f %}
+          {{ f.csrf() }}
+          <input type="hidden" name="action" value="final_reject">
+          <button
+            type="submit"
+            class="btn btn-outline-danger"
+            onclick="return confirm('Decline this booking? The reserved date will be released.');"
+          >
+            Decline Booking
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% elif booking and booking.status == "pending_deposit" %}
+  <div class="alert alert-success mb-4">
+    You have approved this booking. The couple can now pay the deposit.
+  </div>
+  {% elif booking and booking.status == "declined" %}
+  <div class="alert alert-secondary mb-4">
+    This booking was declined. Its reserved availability date has been released.
+  </div>
+  {% endif %}
+
   <!-- QUOTATION FORM -->
   <div class="card mt-4">
     <div class="card-body">

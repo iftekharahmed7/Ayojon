@@ -66,7 +66,7 @@
     {% if booking.status == "pending_deposit" %}
 
         <div class="alert alert-info">
-            Pay your 20% deposit through SSLCOMMERZ's hosted payment gateway.
+            Pay your 20% deposit through SSLCOMMERZ, bKash, or ShurjoPay.
             Your booking will be confirmed only after the payment is
             verified directly with the payment provider.
         </div>
@@ -87,6 +87,11 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-lg">Pay Deposit with bKash</button>
         </form>
+        <form method="POST"
+              action="{{ url_for('couple.start_shurjopay_payment', booking_id=booking.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-lg">Pay Deposit with ShurjoPay</button>
+        </form>
         </div>
 
     {% elif booking.status == "awaiting_vendor" %}
@@ -105,7 +110,7 @@
         {# Module 3: payment history for this booking #}
         {% set paid_rows = booking.payments|selectattr("status", "equalto", "success")|list %}
         {% for row in paid_rows %}
-            <p class="small">Paid {{ row.amount|bdt }} with {{ {"bkash": "bKash", "sslcommerz": "SSLCOMMERZ", "demo": "demo payment"}.get(row.provider, row.provider) }}
+            <p class="small">Paid {{ row.amount|bdt }} with {{ {"bkash": "bKash", "sslcommerz": "SSLCOMMERZ", "shurjopay": "ShurjoPay", "demo": "demo payment"}.get(row.provider, row.provider) }}
                on {{ row.verified_at|datetimefmt }}. Transaction id: <code>{{ row.provider_transaction_id }}</code>.</p>
         {% endfor %}
 

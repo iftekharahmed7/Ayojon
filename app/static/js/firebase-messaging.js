@@ -1,10 +1,9 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import {
     getMessaging,
+    getToken,
     isSupported,
-    onRegistered,
-    onMessage,
-    register
+    onMessage
 } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-messaging.js";
 
 const firebaseConfig = {
@@ -26,9 +25,11 @@ async function startPushNotifications() {
     if (!button) return;
 
     try {
-        if (!("Notification" in window) ||
+        if (
+            !("Notification" in window) ||
             !("serviceWorker" in navigator) ||
-            !(await isSupported())) {
+            !(await isSupported())
+        ) {
             button.disabled = true;
             button.textContent = "Notifications unsupported";
             return;
@@ -37,38 +38,22 @@ async function startPushNotifications() {
         const app = initializeApp(firebaseConfig);
         const messaging = getMessaging(app);
 
-        onRegistered(messaging, async (fid) => {
-            try {
-                const response = await fetch(button.dataset.registerUrl, {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": button.dataset.csrfToken
-                    },
-                    body: JSON.stringify({ fid })
-                });
-
-                if (!response.ok) {
-                    throw new Error("Device registration failed: " + response.status);
-                }
-
-                button.textContent = "Notifications enabled";
-                button.disabled = false;
-            } catch (error) {
-                console.error("Ayojon device registration:", error);
-                button.textContent = "Retry notifications";
-                button.disabled = false;
-            }
-        });
-
         onMessage(messaging, (payload) => {
-            const title = payload.notification?.title || payload.data?.title || "Ayojon";
-            const body = payload.notification?.body || payload.data?.message || "";
+            const title =
+                payload.notification?.title ||
+                payload.data?.title ||
+                "Ayojon";
+
+            const body =
+                payload.notification?.body ||
+                payload.data?.message ||
+                "";
+
             const link = payload.data?.link || "/";
 
             if (Notification.permission === "granted") {
                 const notification = new Notification(title, { body });
+
                 notification.onclick = () => {
                     window.focus();
                     window.location.href = link;
@@ -94,12 +79,36 @@ async function startPushNotifications() {
                         "/firebase-messaging-sw.js"
                     );
 
-                await register(messaging, {
+                const token = await getToken(messaging, {
                     vapidKey,
                     serviceWorkerRegistration
                 });
 
-                button.textContent = "Setting up...";
+                if (!token) {
+                    throw new Error("Firebase did not return an FCM token.");
+                }
+
+                const response = await fetch(button.dataset.registerUrl, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": button.dataset.csrfToken
+                    },
+                    body: JSON.stringify({ token })
+                });
+
+                if (!response.ok) {
+                    const result = await response.json().catch(() => ({}));
+                    throw new Error(
+                        result.error || "Device registration failed: " + response.status
+                    );
+                }
+
+                button.textContent = "Notifications enabled";
+                button.disabled = false;
+
+                console.log("Ayojon FCM device registered successfully.");
             } catch (error) {
                 console.error("Ayojon Firebase setup:", error);
                 button.textContent = "Retry notifications";
@@ -107,9 +116,11 @@ async function startPushNotifications() {
             }
         });
 
-        if (Notification.permission === "granted") {
-            button.textContent = "Enable notifications";
-        }
+        button.textContent =
+            Notification.permission === "granted"
+                ? "Enable notifications"
+                : "Enable notifications";
+
     } catch (error) {
         console.error("Ayojon Firebase initialization:", error);
         button.textContent = "Notifications unavailable";

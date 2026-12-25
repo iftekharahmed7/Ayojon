@@ -297,3 +297,221 @@ def test_planner_with_gemini_reads_a_long_answer(app, client, demo, monkeypatch,
     body = json.loads(http.requests[0].data)
     assert body["generationConfig"]["maxOutputTokens"] == ai_planner.PLAN_TOKENS
     assert http.requests[0].get_header("X-goog-api-key") == "free-key"
+
+# ----- SSLCOMMERZ payment verification tests -------------------------------
+
+def _start_test_sslcommerz_payment(app, client, booking_id, monkeypatch):
+    from app.couple import payments as couple_payments
+
+    monkeypatch.setattr(
+        couple_payments,
+        "create_payment",
+        lambda **kwargs: {
+            "GatewayPageURL": "https://sandbox.sslcommerz.test/checkout"
+        },
+    )
+
+    as_couple(client)
+    response = client.post(f"/couple/checkout/{booking_id}/pay")
+
+    assert response.status_code == 302
+    assert response.location == "https://sandbox.sslcommerz.test/checkout"
+
+    with app.app_context():
+        transaction = PaymentTransaction.query.filter_by(
+            booking_id=booking_id,
+            provider="sslcommerz",
+        ).one()
+        return transaction.merchant_reference
+
+
+def test_sslcommerz_success_verifies_payment_and_ignores_duplicate_callback(
+    app, client, demo, monkeypatch
+):
+    from app.couple import payments as couple_payments
+
+    booking_id = pending_deposit(app)
+    reference = _start_test_sslcommerz_payment(
+        app, client, booking_id, monkeypatch
+    )
+
+    calls = []
+
+    def fake_validate(val_id):
+        calls.append(val_id)
+        return {
+            "status": "VALID",
+            "tran_id": reference,
+            "amount": "20000.00",
+            "currency": "BDT",
+            "bank_tran_id": "SSL-BANK-001",
+            "val_id": val_id,
+            "risk_level": "0",
+        }
+
+    monkeypatch.setattr(couple_payments, "validate_payment", fake_validate)
+
+    payload = {"tran_id": reference, "val_id": "SSL-VALIDATION-001"}
+
+    first = client.post("/couple/payments/sslcommerz/ipn", data=payload)
+    second = client.post("/couple/payments/sslcommerz/ipn", data=payload)
+
+    assert first.status_code == 302
+    assert second.status_code == 200
+    assert b"already verified" in second.data.lower()
+    assert calls == ["SSL-VALIDATION-001"]
+
+    with app.app_context():
+        booking = db.session.get(Booking, booking_id)
+        transaction = PaymentTransaction.query.filter_by(
+            merchant_reference=reference
+        ).one()
+
+        assert booking.status == "confirmed"
+        assert transaction.status == "success"
+        assert transaction.provider_transaction_id == "SSL-BANK-001"
+
+
+def test_sslcommerz_rejects_wrong_amount(
+    app, client, demo, monkeypatch
+):
+    from app.couple import payments as couple_payments
+
+    booking_id = pending_deposit(app)
+    reference = _start_test_sslcommerz_payment(
+        app, client, booking_id, monkeypatch
+    )
+
+    monkeypatch.setattr(
+        couple_payments,
+        "validate_payment",
+        lambda val_id: {
+            "status": "VALID",
+            "tran_id": reference,
+            "amount": "10.00",
+            "currency": "BDT",
+            "bank_tran_id": "SSL-WRONG-AMOUNT",
+        },
+    )
+
+    response = client.post(
+        "/couple/payments/sslcommerz/ipn",
+        data={"tran_id": reference, "val_id": "SSL-VALIDATION-002"},
+    )
+
+    assert response.status_code == 400
+
+    with app.app_context():
+        assert db.session.get(Booking, booking_id).status == "pending_deposit"
+        transaction = PaymentTransaction.query.filter_by(
+            merchant_reference=reference
+        ).one()
+        assert transaction.status == "pending"
+
+
+def test_sslcommerz_rejects_unvalidated_gateway_status(
+    app, client, demo, monkeypatch
+):
+    from app.couple import payments as couple_payments
+
+    booking_id = pending_deposit(app)
+    reference = _start_test_sslcommerz_payment(
+        app, client, booking_id, monkeypatch
+    )
+
+    monkeypatch.setattr(
+        couple_payments,
+        "validate_payment",
+        lambda val_id: {
+            "status": "FAILED",
+            "tran_id": reference,
+            "amount": "20000.00",
+            "currency": "BDT",
+        },
+    )
+
+    response = client.post(
+        "/couple/payments/sslcommerz/ipn",
+        data={"tran_id": reference, "val_id": "SSL-VALIDATION-003"},
+    )
+
+    assert response.status_code == 400
+
+    with app.app_context():
+        assert db.session.get(Booking, booking_id).status == "pending_deposit"
+        transaction = PaymentTransaction.query.filter_by(
+            merchant_reference=reference
+        ).one()
+        assert transaction.status == "pending"
+
+
+def test_sslcommerz_risk_level_one_requires_manual_review(
+    app, client, demo, monkeypatch
+):
+    from app.couple import payments as couple_payments
+
+    booking_id = pending_deposit(app)
+    reference = _start_test_sslcommerz_payment(
+        app, client, booking_id, monkeypatch
+    )
+
+    monkeypatch.setattr(
+        couple_payments,
+        "validate_payment",
+        lambda val_id: {
+            "status": "VALID",
+            "tran_id": reference,
+            "amount": "20000.00",
+            "currency": "BDT",
+            "bank_tran_id": "SSL-RISK-001",
+            "risk_level": "1",
+        },
+    )
+
+    response = client.post(
+        "/couple/payments/sslcommerz/ipn",
+        data={"tran_id": reference, "val_id": "SSL-VALIDATION-004"},
+    )
+
+    assert response.status_code == 202
+    assert b"additional review" in response.data.lower()
+
+    with app.app_context():
+        assert db.session.get(Booking, booking_id).status == "pending_deposit"
+        transaction = PaymentTransaction.query.filter_by(
+            merchant_reference=reference
+        ).one()
+        assert transaction.status == "pending"
+
+
+def test_sslcommerz_does_not_start_duplicate_pending_payment(
+    app, client, demo, monkeypatch
+):
+    from app.couple import payments as couple_payments
+
+    booking_id = pending_deposit(app)
+    calls = []
+
+    def fake_create_payment(**kwargs):
+        calls.append(kwargs)
+        return {"GatewayPageURL": "https://sandbox.sslcommerz.test/checkout"}
+
+    monkeypatch.setattr(
+        couple_payments, "create_payment", fake_create_payment
+    )
+
+    as_couple(client)
+
+    first = client.post(f"/couple/checkout/{booking_id}/pay")
+    second = client.post(f"/couple/checkout/{booking_id}/pay")
+
+    assert first.status_code == 302
+    assert second.status_code == 302
+    assert len(calls) == 1
+
+    with app.app_context():
+        assert PaymentTransaction.query.filter_by(
+            booking_id=booking_id,
+            provider="sslcommerz",
+            status="pending",
+        ).count() == 1
