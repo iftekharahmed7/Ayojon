@@ -147,7 +147,18 @@ def test_vendor_application_decision_is_sent(app, client, admin):
 def test_new_quote_request_alerts_the_vendor(app, client, demo):
     with app.app_context():
         vendor_id = VendorProfile.query.filter_by(business_name="Lens & Lace Photography").one().id
-        wedding = WeddingProject.query.join(User).filter(User.email == "couple@ayojon.test").one().wedding_date
+        project = WeddingProject.query.join(User).filter(User.email == "couple@ayojon.test").one()
+        wedding = project.wedding_date
+
+        db.session.add(BookingRequest(
+            project_id=project.id,
+            vendor_id=vendor_id,
+            service_date=wedding,
+            guest_count=300,
+            status="accepted",
+        ))
+        db.session.commit()
+
     as_user(client, "couple@ayojon.test")
     client.post(f"/couple/quote-requests/new/{vendor_id}", data={
         "wedding_date": wedding.isoformat(), "guest_count": "300",

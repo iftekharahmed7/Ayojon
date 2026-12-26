@@ -1,4 +1,4 @@
-"""Firebase Cloud Messaging delivery service."""
+﻿"""Firebase Cloud Messaging delivery service."""
 
 import logging
 import os
@@ -23,7 +23,7 @@ def _get_firebase_app():
 
 
 def send_push_to_fid(fid, title, message, link=None):
-    """Send a data-only push to one Firebase installation ID."""
+    """Send a data-only push using the stored FCM registration token."""
 
     try:
         _get_firebase_app()
@@ -34,7 +34,7 @@ def send_push_to_fid(fid, title, message, link=None):
                 "message": str(message),
                 "link": str(link or "/"),
             },
-            fid=fid,
+            token=fid,
         )
 
         messaging.send(payload)
@@ -46,7 +46,7 @@ def send_push_to_fid(fid, title, message, link=None):
 
 
 def send_push_to_user(user_id, title, message, link=None):
-    """Send a best-effort push to all devices of a user."""
+    """Send a best-effort push to all registered devices of a user."""
 
     devices = PushDevice.query.filter_by(user_id=user_id).all()
     sent = 0

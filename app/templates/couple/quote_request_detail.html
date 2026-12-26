@@ -104,24 +104,42 @@
                     <p class="pre-line">{{ quote.notes }}</p>
                 {% endif %}
 
-                {% if quote.status == "offered" and quote_request.status != "booking_pending" %}
+                {% if loop.first and quote.status == "offered" and quote_request.status != "booking_pending" %}
                     <hr>
 
-                    <form method="POST">
-                        {% import "_forms.html" as f %}
-                        {{ f.csrf() }}
+                    <div class="d-flex flex-wrap gap-2">
+                        <form method="POST">
+                            {% import "_forms.html" as f %}
+                            {{ f.csrf() }}
 
-                        <input type="hidden" name="action" value="accept_quote">
-                        <input type="hidden" name="quote_id" value="{{ quote.id }}">
+                            <input type="hidden" name="action" value="accept_quote">
+                            <input type="hidden" name="quote_id" value="{{ quote.id }}">
 
-                        <button
-                            type="submit"
-                            class="btn btn-success"
-                            onclick="return confirm('Are you sure you want to accept this quotation?');"
-                        >
-                            Accept This Quotation
-                        </button>
-                    </form>
+                            <button
+                                type="submit"
+                                class="btn btn-success"
+                                onclick="return confirm('Are you sure you want to accept this quotation?');"
+                            >
+                                Accept This Quotation
+                            </button>
+                        </form>
+
+                        <form method="POST">
+                            {% import "_forms.html" as f %}
+                            {{ f.csrf() }}
+
+                            <input type="hidden" name="action" value="reject_quote">
+                            <input type="hidden" name="quote_id" value="{{ quote.id }}">
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-danger"
+                                onclick="return confirm('Are you sure you want to reject this quotation?');"
+                            >
+                                Reject This Quotation
+                            </button>
+                        </form>
+                    </div>
                 {% endif %}
 
             </div>

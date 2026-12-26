@@ -12,3 +12,4 @@ instance/
 
 # Firebase private credentials
 *firebase-adminsdk*.json
+instance/firebase-service-account.json

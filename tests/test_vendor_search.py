@@ -179,14 +179,14 @@ def test_my_wedding(app, client, demo):
     logout(client)
 
     login(client, "couple@ayojon.test", DEMO_PASSWORD)
-    assert "You have not saved any vendors yet" in page(client, "/couple/my-wedding")
+    assert "You haven't booked or saved any vendors yet." in page(client, "/couple/my-wedding")
     back = client.post(f"/couple/my-wedding/add/{lens}", data={"next": "/vendors?q=lens"})
     assert back.headers["Location"] == "/vendors?q=lens"
     client.post(f"/couple/my-wedding/add/{lens}")                               # twice is still one
     away = client.post(f"/couple/my-wedding/add/{banani}", data={"next": "https://evil.example/"})
     assert away.headers["Location"] == "/couple/my-wedding"
     html = page(client, "/couple/my-wedding")
-    assert re.findall(r'<a class="fw-bold"[^>]*>(.*?)</a>', html) == ["Lens &amp; Lace Photography", "Banani Lake View"]
+    assert [name.strip() for name in re.findall(r'<a class="fw-bold"[^>]*>(.*?)</a>', html, re.DOTALL)] == ["Lens &amp; Lace Photography", "Banani Lake View"]
     assert ">Free<" in html and ">Booked<" in html
     assert "Added - remove" in page(client, "/vendors?q=lens")
     with app.app_context():
@@ -197,7 +197,7 @@ def test_my_wedding(app, client, demo):
     client.post(f"/couple/my-wedding/add/{banani}")
     client.post(f"/couple/my-wedding/remove/{lens}")
     client.post(f"/couple/my-wedding/remove/{lens}")
-    assert "You have not saved any vendors yet" in page(client, "/couple/my-wedding")
+    assert "You haven't booked or saved any vendors yet." in page(client, "/couple/my-wedding")
 
 
 def test_vendor_puts_a_pin_on_the_map(app, client, approved_vendor):

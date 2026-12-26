@@ -22,10 +22,10 @@ def sync_financial_booking(booking_request, old_status, new_status, actor):
 
     try:
         if new_status == booking_status.ACCEPTED:
+            # Availability approval is not final booking approval.
+            # Payment becomes available only after the vendor's separate
+            # final approval of the couple's accepted quotation.
             financial.wedding_date = booking_request.service_date
-
-            if financial.status == "awaiting_vendor":
-                financial.status = "pending_deposit"
 
         elif new_status == booking_status.ALTERNATIVE:
             # The couple must still decide whether to accept the proposed date.
