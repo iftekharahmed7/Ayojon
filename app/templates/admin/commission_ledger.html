@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Financial Ledger{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Financial Ledger</h1>
+    <div class="text-secondary">Successful couple payments and platform commissions.</div>
+  </div>
+  <a class="btn" href="{{ url_for('admin.settings') }}">Commission settings</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      <div class="num">{{ total_payments|bdt }}</div>
+      <div class="lbl">Successful payments</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      <div class="num">{{ payment_rows|length }}</div>
+      <div class="lbl">Payment transactions</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      <div class="num">{{ total_commission|bdt }}</div>
+      <div class="lbl">Platform commission</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat">
+      <div class="num">{{ rows|length }}</div>
+      <div class="lbl">Commission records</div>
+    </div>
+  </div>
+</div>
+
+<form method="get" class="card p-3 mb-4">
+  <h2 class="h5 mb-3">Filter financial records</h2>
+  <div class="row g-3">
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="start_date">From date</label>
+      <input class="form-control" type="date" id="start_date" name="start_date" value="{{ start_date }}">
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="end_date">To date</label>
+      <input class="form-control" type="date" id="end_date" name="end_date" value="{{ end_date }}">
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="vendor_id">Vendor</label>
+      <select class="form-select" id="vendor_id" name="vendor_id">
+        <option value="">All vendors</option>
+        {% for vendor in vendors %}
+          <option value="{{ vendor.id }}" {% if vendor_id == vendor.id|string %}selected{% endif %}>
+            {{ vendor.business_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="category_id">Service category</label>
+      <select class="form-select" id="category_id" name="category_id">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {% if category_id == category.id|string %}selected{% endif %}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" type="submit">Apply filters</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.commission_ledger') }}">Clear</a>
+  </div>
+</form>
+
+<h2 class="h5 mb-3">1. Successful Payment Records</h2>
+{% if payment_rows %}
+<div class="table-box mb-4">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Payment ID</th>
+        <th>Booking</th>
+        <th>Couple</th>
+        <th>Vendor</th>
+        <th>Category</th>
+        <th>Provider</th>
+        <th>Amount</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for payment in payment_rows %}
+      <tr>
+        <td>{{ payment.verified_at|datetimefmt if payment.verified_at else payment.created_at|datetimefmt }}</td>
+        <td>#{{ payment.id }}</td>
+        <td>#{{ payment.booking_id }}</td>
+        <td>{{ payment.booking.project.owner.name if payment.booking.project and payment.booking.project.owner else "?" }}</td>
+        <td>{{ payment.booking.vendor.business_name }}</td>
+        <td>{{ payment.booking.category.name }}</td>
+        <td>{{ payment.provider|upper }}</td>
+        <td>{{ payment.amount|bdt }}</td>
+        <td>{{ payment.status|title }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-secondary mb-4">No successful payment records match these filters.</p>
+{% endif %}
+
+<h2 class="h5 mb-3">2. Commission Records</h2>
+{% if rows %}
+<div class="table-box">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Booking</th>
+        <th>Vendor</th>
+        <th>Category</th>
+        <th>Gross amount</th>
+        <th>Rate</th>
+        <th>Commission</th>
+        <th>Vendor net</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.created_at|datetimefmt }}</td>
+        <td>#{{ row.booking_id }}</td>
+        <td>{{ row.vendor.business_name }}</td>
+        <td>{{ row.category.name }}</td>
+        <td>{{ row.gross_amount|bdt }}</td>
+        <td>{{ row.commission_rate }}%</td>
+        <td>{{ row.commission_amount|bdt }}</td>
+        <td>{{ row.vendor_net_amount|bdt }}</td>
+        <td>{{ row.status|title }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-secondary">No commission records match these filters. Commission entries are recorded when bookings are completed.</p>
+{% endif %}
+
+{% endblock %}
