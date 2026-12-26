@@ -1,3 +1,4 @@
+from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from flask import abort, flash, redirect, render_template, request, session, url_for
@@ -8,7 +9,8 @@ from .. import constants as c
 from ..auth.routes import check_login
 from ..extensions import db
 from ..models import (ActivityLog, CeremonyTemplate, ChecklistTemplate, ServiceCategory, User,
-                      VendorProfile, WeddingProject, utcnow)
+                      VendorProfile, WeddingProject, Booking, CommissionLedger,
+                      PaymentTransaction, utcnow)
 from ..services.notification_events import vendor_decision
 from ..utils import (clean, clean_multiline, get_setting, is_valid_email, log_activity, parse_int,
                      parse_time, set_setting)
@@ -393,3 +395,103 @@ def user_toggle(user_id):
     db.session.commit()
     flash(f"{user.email} is now {'active' if user.active else 'deactivated'}.", "success")
     return redirect(url_for("admin.users", role=request.form.get("role") or None))
+
+
+# ---------------------------------------------------------------------------
+# Platform commission ledger (read-only)
+# ---------------------------------------------------------------------------
+
+@bp.route("/commission-ledger")
+def commission_ledger():
+    """Read-only admin view of successful payments and commission records."""
+    start_date = request.args.get("start_date", "").strip()
+    end_date = request.args.get("end_date", "").strip()
+    vendor_id = request.args.get("vendor_id", "").strip()
+    category_id = request.args.get("category_id", "").strip()
+
+    commission_query = CommissionLedger.query
+    payment_query = PaymentTransaction.query.join(
+        Booking, PaymentTransaction.booking_id == Booking.id
+    )
+
+    def apply_filters(query, date_column):
+        nonlocal start_date, end_date, vendor_id, category_id
+
+        if start_date:
+            try:
+                start = datetime.strptime(start_date, "%Y-%m-%d").date()
+                query = query.filter(
+                    date_column >= datetime.combine(start, time.min)
+                )
+            except ValueError:
+                start_date = ""
+
+        if end_date:
+            try:
+                end = datetime.strptime(end_date, "%Y-%m-%d").date()
+                query = query.filter(
+                    date_column < datetime.combine(
+                        end + timedelta(days=1), time.min
+                    )
+                )
+            except ValueError:
+                end_date = ""
+
+        if vendor_id:
+            try:
+                query = query.filter(Booking.vendor_id == int(vendor_id))
+            except ValueError:
+                vendor_id = ""
+
+        if category_id:
+            try:
+                query = query.filter(Booking.category_id == int(category_id))
+            except ValueError:
+                category_id = ""
+
+        return query
+
+    commission_query = apply_filters(
+        commission_query, CommissionLedger.created_at
+    )
+
+    payment_query = apply_filters(
+        payment_query, PaymentTransaction.created_at
+    ).filter(PaymentTransaction.status == "success")
+
+    commission_rows = commission_query.order_by(
+        CommissionLedger.created_at.desc()
+    ).all()
+
+    payment_rows = payment_query.order_by(
+        PaymentTransaction.created_at.desc()
+    ).all()
+
+    total_commission = sum(
+        (row.commission_amount for row in commission_rows), Decimal("0")
+    )
+    total_gross = sum(
+        (row.gross_amount for row in commission_rows), Decimal("0")
+    )
+    total_payments = sum(
+        (row.amount for row in payment_rows), Decimal("0")
+    )
+
+    return render_template(
+        "admin/commission_ledger.html",
+        rows=commission_rows,
+        payment_rows=payment_rows,
+        total_commission=total_commission,
+        total_gross=total_gross,
+        total_payments=total_payments,
+        vendors=VendorProfile.query.order_by(
+            VendorProfile.business_name
+        ).all(),
+        categories=ServiceCategory.query.order_by(
+            ServiceCategory.name
+        ).all(),
+        start_date=start_date,
+        end_date=end_date,
+        vendor_id=vendor_id,
+        category_id=category_id,
+    )
