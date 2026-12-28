@@ -1,4 +1,4 @@
-﻿"""Vendor incoming quote requests, quotations, and messaging."""
+"""Vendor incoming quote requests, quotations, and messaging."""
 
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -9,6 +9,7 @@ from flask_login import current_user
 from ..extensions import db
 from ..models import Booking, QuoteMessage, QuoteRequest, VendorQuote, QuotationItem
 from ..services import bookings as booking_service
+from ..services import payment_hold as payment_hold_service
 from ..services.bookings import BookingError
 from ..services.notifications import create_notification
 from ..utils import today_bd
@@ -152,8 +153,9 @@ def quote_request_detail(request_id):
                 )
 
                 db.session.commit()
+                payment_hold_service.start_missing_holds()
                 flash(
-                    "Final approval completed. The couple can now pay the deposit.",
+                    "Final approval completed. The couple has 24 hours to pay the deposit.",
                     "success",
                 )
 
