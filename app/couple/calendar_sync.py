@@ -1,4 +1,4 @@
-"""Module 3, member 2: Calendar Sync & Reminders - the couple's page.
+"""Module 3(Calendar Sync & Reminders ) the couple's page.
 
 /couple/calendar             status, what will be in the calendar, connect / sync / disconnect
 /couple/calendar/connect     send the couple to Google to allow access
