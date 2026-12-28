@@ -1,4 +1,4 @@
-"""Module 3, member 2: email reminders for checklist deadlines, deposits and the wedding date.
+"""email reminders for checklist deadlines, deposits and the wedding date.
 
 send_due_reminders() looks at today's date and sends what is due. ReminderLog remembers what was
 already sent, so running it again the same day sends nothing new. It runs:
@@ -23,7 +23,7 @@ from .notifications import notify
 
 log = logging.getLogger("ayojon.reminders")
 
-TASK_DAYS_AHEAD = 3                 # remind about a checklist task this many days before it is due
+TASK_DAYS_AHEAD = 5                # remind about a checklist task this many days before it is due
 WEDDING_MILESTONES = (30, 7, 1)     # days before the wedding
 DEPOSIT_DAYS_AHEAD = 2
 LAST_RUN_KEY = "reminders_last_run"
