@@ -63,9 +63,27 @@
   {% set menu = [("main.vendors", "Vendors", ("main.vendor",))] %}
 {% endif %}
 
+{# Small line icons, chosen by the text of the link. #}
+{% set icons = {
+  "Dashboard": '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
+  "Planning": '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M5.500 10l1.700 1.700 3.300-3.300"/>',
+  "Vendors": '<path d="M2.500 7v7h11V7M1.500 5.500 3 2h10l1.500 3.500a2.150 2.150 0 0 1-4.300 0 2.150 2.150 0 0 1-4.400 0 2.150 2.150 0 0 1-4.300 0zM6.500 14v-3.500h3V14"/>',
+  "Bookings": '<path d="M8 13.500S2 10 2 6a3.200 3.200 0 0 1 6-1.500A3.200 3.200 0 0 1 14 6c0 4-6 7.500-6 7.500z"/>',
+  "Grow": '<path d="M2 12.500 6 8l3 2.500L14 4M10.500 4H14v3.500"/>',
+  "Payments": '<rect x="1.500" y="3.500" width="13" height="9" rx="1.500"/><path d="M1.500 6.500h13M4 10h3"/>',
+  "System": '<path d="M2 4.500h6M12 4.500h2M2 11.500h2M8 11.500h6"/><circle cx="10" cy="4.500" r="1.800"/><circle cx="6" cy="11.500" r="1.800"/>',
+  "bell": '<path d="M4 6.500a4 4 0 0 1 8 0c0 3.500 1.500 4.500 1.500 5h-11c0-.5 1.500-1.500 1.500-5zM6.500 13.500a1.600 1.600 0 0 0 3 0"/>',
+  "me": '<circle cx="8" cy="5.200" r="2.700"/><path d="M2.800 14c.5-2.800 2.600-4.200 5.200-4.200s4.700 1.400 5.200 4.200"/>',
+} %}
+{% set same_icon = {"My business": "Vendors", "All vendors": "Vendors", "Overview": "Dashboard", "Log in": "me"} %}
+{% macro icon(name) -%}
+  {% set key = same_icon.get(name, name) %}
+  {% if key in icons %}<svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">{{ icons[key]|safe }}</svg>{% endif %}
+{%- endmacro %}
+
 {% macro link(item, css) -%}
   {% set on = ep.startswith(item[2]) %}
-  <a class="{{ css }}{{ ' active' if on }}"{% if on %} aria-current="page"{% endif %} href="{{ url_for(item[0]) }}">{{ item[1] }}</a>
+  <a class="{{ css }}{{ ' active' if on }}"{% if on %} aria-current="page"{% endif %} href="{{ url_for(item[0]) }}">{% if css == "nav-link" %}{{ icon(item[1]) }}{% endif %}{{ item[1] }}</a>
 {%- endmacro %}
 
 <nav class="navbar navbar-expand-lg ay-nav" data-bs-theme="dark" aria-label="Main menu">
@@ -76,13 +94,13 @@
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav nav-main me-auto">
+      <ul class="navbar-nav me-auto">
         {% for item in menu %}
           {% if item|length == 2 %}
             {% set here = namespace(on=false) %}
             {% for child in item[1] %}{% if ep.startswith(child[2]) %}{% set here.on = true %}{% endif %}{% endfor %}
             <li class="nav-item dropdown">
-              <button class="nav-link dropdown-toggle{{ ' active' if here.on }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ item[0] }}</button>
+              <button class="nav-link dropdown-toggle{{ ' active' if here.on }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ icon(item[0]) }}{{ item[0] }}</button>
               <ul class="dropdown-menu" data-bs-theme="light">
                 {% for child in item[1] %}<li>{{ link(child, "dropdown-item") }}</li>{% endfor %}
               </ul>
@@ -97,11 +115,11 @@
         {% if current_user.is_authenticated %}
           <li class="nav-item">
             <a class="nav-link nav-bell{{ ' active' if ep.startswith('notifications.') }}" href="{{ url_for('notifications.index') }}" title="Notifications">
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.9l-.8.2A4 4 0 0 0 4 6c0 .6-.1 2.2-.5 3.7-.1.8-.4 1.6-.7 2.3h10.4a12 12 0 0 1-.7-2.3C12.1 8.2 12 6.6 12 6a4 4 0 0 0-3.2-3.9L8 1.9zM14.2 12c.2.4.5.8.8 1H1c.3-.2.6-.6.8-1C2.7 10.2 3 6.9 3 6c0-2.4 1.7-4.4 4-4.9a1 1 0 1 1 2 0A5 5 0 0 1 13 6c0 .9.3 4.2 1.2 6z"/></svg>
+              {{ icon("bell") }}
               <span class="nav-bell-text">Notifications</span>{% if unread_notifications %}<span class="nav-count" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
           </li>
           <li class="nav-item dropdown">
-            <button class="nav-link dropdown-toggle nav-me" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ current_user.name }}</button>
+            <button class="nav-link dropdown-toggle nav-me" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ icon("me") }}{{ current_user.name }}</button>
             <ul class="dropdown-menu dropdown-menu-end" data-bs-theme="light">
               {% if role == "couple" %}
                 <li><a class="dropdown-item" href="{{ url_for('couple.project_edit') }}">Wedding details</a></li>
