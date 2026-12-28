@@ -1,4 +1,4 @@
-"""Module 2, feature 2: Custom Package Builder (web pages).
+"""Module 2 Custom Package Builder .
 
 The couple picks one vendor package per category, ticks optional services and can set a budget
 for each category. The total changes while they choose and is compared with the wedding budget.
