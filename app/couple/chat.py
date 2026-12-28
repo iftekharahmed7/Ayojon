@@ -14,6 +14,7 @@ from ..chat_models import ChatMessage
 from ..extensions import db
 from ..models import utcnow
 from ..services import ai_chat
+from ..services import chat_vendor_budget
 from ..services.checklist import checklist_progress
 from ..utils import clean_multiline, format_time, is_htmx, today_bd
 from . import bp, current_project
