@@ -12,13 +12,14 @@
       <h1>Plan your whole wedding in one place.</h1>
       <p class="home-text">Find verified venues, caterers, photographers, decorators and makeup artists across Bangladesh.
          Keep your checklist, guest list and wedding schedule together.</p>
-      <div class="d-flex flex-wrap gap-2 mb-4">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
         {% if current_user.is_authenticated %}
           <a class="btn home-btn" href="{{ url_for('main.vendors') }}">Browse vendors</a>
         {% else %}
           <a class="btn home-btn" href="{{ url_for('auth.register_role', role='couple') }}">Start planning</a>
           <a class="btn home-btn home-btn-light" href="{{ url_for('auth.register_role', role='vendor') }}">List your business</a>
         {% endif %}
+        <a class="home-story" href="{{ url_for('main.about') }}">Our story</a>
       </div>
 
       <form class="home-search" method="get" action="{{ url_for('main.vendors') }}" role="search" aria-label="Find a vendor">

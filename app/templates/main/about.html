@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Our story{% endblock %}
+{% block main_class %}home-page{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <img class="home-alpona home-alpona-top" src="{{ url_for('static', filename='img/alpona.svg') }}" alt="">
+  <img class="home-alpona home-alpona-low" src="{{ url_for('static', filename='img/alpona.svg') }}" alt="">
+  <div class="container home-hero-grid">
+    <div>
+      <p class="home-hello">Our story</p>
+      <h1>Less running around. More celebrating.</h1>
+      <p class="about-word" lang="bn">আয়োজন</p>
+      <p class="home-text"><strong>Ayojon</strong> is a web platform where a Bangladeshi family can find, book, manage and pay
+        for every part of walking down the aisle in one place.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn home-btn" href="{{ url_for('main.vendors') }}">Meet the vendors</a>
+        {% if not current_user.is_authenticated %}<a class="btn home-btn home-btn-light" href="{{ url_for('auth.register_role', role='couple') }}">Start planning</a>{% endif %}
+      </div>
+    </div>
+    <div class="arches about-arches">
+      <div class="arch arch-right"><img src="{{ url_for('static', filename='img/mehendi.jpg') }}" alt="A mehendi tray with henna cones and flowers"></div>
+      <div class="arch arch-middle"><img src="{{ url_for('static', filename='img/reception.jpg') }}" alt="Reception tables under white drapes and green garlands"></div>
+    </div>
+  </div>
+</section>
+
+<section class="container about-part">
+  <div class="about-split">
+    <h2>One wedding.<br>A hundred phone calls.</h2>
+    <div>
+      <p>Today, venues, caterers, photographers, decorators, makeup artists and mehendi artists are put together through scattered
+        Facebook pages, referrals and bargaining. Someone always says <em>"amar ek porichito ache"</em>.</p>
+      <p>In the end, prices are hard to compare and plans are hard to coordinate.</p>
+      <p><strong>The happiest week of your life should not start with a spreadsheet.</strong></p>
+    </div>
+  </div>
+</section>
+
+<section class="about-band">
+  <div class="container about-part">
+    <h2>So we made Ayojon.</h2>
+    <div class="about-cards">
+      <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500 13.500 3.500V8c0 3.300-2.400 5.500-5.500 6.500C4.900 13.500 2.500 11.300 2.500 8V3.500zM5.500 8l1.800 1.800L10.700 6.300"/></svg>
+        <h3>Vendors you can trust</h3>
+        <p>Ayojon brings verified vendors onto one marketplace. Our team checks every one before it is listed.</p></div>
+      <div><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.500"/><path d="M2 6.500h12M5 1.500v3M11 1.500v3M5.500 10l1.700 1.700 3.300-3.300"/></svg>
+        <h3>One plan for the family</h3>
+        <p>A shared planning workspace with a personalized budget tracker, checklist and guest list.</p></div>
+      <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.500 4.500L14 8 9.500 9.500 8 14 6.500 9.500 2 8l4.500-1.500zM13 2v2.500M11.800 3.200h2.500"/></svg>
+        <h3>Ayojon AI, <span lang="bn">বাংলা</span> or English</h3>
+        <p>A planner that builds a practical plan grounded in real vendor listings. It never invents vendors, prices or availability.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="container about-part">
+  <h2>The four of us</h2>
+  <p class="about-lead">We are four students at BRAC University, and Ayojon is our CSE471 project.</p>
+  <div class="about-team">
+    {% for letter, name, work in [
+      ("I", "Iftekhar Ahmed", "Vendor profiles, search with maps, plans and reviews"),
+      ("D", "Dill Afrose Sultana", "Wedding setup, checklist, package builder, reminders and Google Calendar"),
+      ("Z", "Zinia Ahmed Toushy", "Guest list, package comparison, quotes, messages and deposits"),
+      ("R", "Alamnash Noor Roza", "Timeline, AI chat, budget optimiser and booking calendar"),
+    ] %}
+      <div><span class="about-initial" aria-hidden="true">{{ letter }}</span><h3>{{ name }}</h3><p>{{ work }}</p></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="about-end">
+  <div class="container">
+    <p class="about-big">You bring the love. We bring the list.</p>
+    <a class="btn home-btn about-cream" href="{{ url_for('main.vendors') if current_user.is_authenticated else url_for('auth.register') }}">{{ "Browse vendors" if current_user.is_authenticated else "Begin your Ayojon" }}</a>
+  </div>
+</section>
+{% endblock %}

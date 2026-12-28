@@ -54,7 +54,7 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .ay-nav .btn-nav { --bs-btn-color: var(--wine); --bs-btn-bg: var(--cream); --bs-btn-border-color: var(--cream); --bs-btn-hover-color: var(--wine); --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff;
   --bs-btn-active-color: var(--wine); --bs-btn-active-bg: #fff; --bs-btn-active-border-color: #fff; --bs-btn-border-radius: 999px; --bs-btn-padding-y: 0.4rem; --bs-btn-padding-x: 1.15rem; }
 @media (min-width: 992px) { .nav-bell-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media (min-width: 992px) and (max-width: 1199.98px) { .ay-nav { --bs-navbar-nav-link-padding-x: 0.7rem; } .ay-nav .navbar-brand { margin-right: 0.5rem; } }
+@media (min-width: 992px) and (max-width: 1199.98px) { .ay-nav { --bs-navbar-nav-link-padding-x: 0.7rem; } .ay-nav .navbar-brand { margin-right: 0.5rem; } .ay-nav .navbar-nav:first-child .nav-icon { display: none; } .ay-nav .nav-link { padding-left: 0.7rem; padding-right: 0.7rem; } }
 @media (max-width: 991.98px) {
   .ay-nav .navbar-collapse { padding-top: 0.9rem; }
   .ay-nav .nav-link { width: 100%; }
@@ -156,6 +156,32 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .home-points svg { width: 1.15rem; height: 1.15rem; margin-right: 0.45rem; vertical-align: -0.2rem; fill: none; stroke: #7a1b2b; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 991.98px) { .home-hero-grid { grid-template-columns: minmax(0, 1fr); } .arches { --side: min(26vw, 172px); --mid: min(38vw, 282px); } }
 @media (max-width: 575.98px) { .home-search { grid-template-columns: 1fr; } .home-alpona-top { width: 300px; top: -130px; left: auto; right: -120px; } }
+
+.home-story { color: #5a1226; font-weight: 700; text-underline-offset: 5px; margin-left: 0.6rem; }
+
+/* About page */
+.about-word { font-family: "Nirmala UI", "Noto Serif Bengali", "Vrinda", serif; font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.3; color: #b98a3c; margin-bottom: 0.6rem; }
+.about-arches { --side: clamp(130px, 14.500vw, 222px); }
+.about-part { padding-top: clamp(2.5rem, 5vw, 4.5rem); padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.about-part h2, .about-big { font-size: clamp(1.5rem, 2.600vw, 2.1rem); line-height: 1.3; color: #4b0f1f; }
+.about-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 5vw, 5rem); }
+.about-split p { max-width: 42rem; }
+.about-band { background: linear-gradient(120deg, #fbfaf6 25%, #f4e8d6); }
+.about-cards, .about-team { display: grid; gap: 1.25rem; margin-top: 1.75rem; }
+.about-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-team { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.about-cards > div, .about-team > div { padding: 1.5rem; background: #fff; border: 1px solid #e6dccb; border-radius: 18px; }
+.about-cards p, .about-team p { margin: 0; color: #3d3632; font-size: 0.92rem; }
+.about-cards svg { width: 2rem; height: 2rem; margin-bottom: 0.9rem; fill: none; stroke: #b98a3c; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.about-cards h3, .about-team h3 { color: #4b0f1f; margin-bottom: 0.5rem; }
+.about-lead { color: #3d3632; max-width: 46rem; margin-top: 0.75rem; }
+.about-initial { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3.75rem; margin-bottom: 1rem; border-radius: 1.5rem 1.5rem 0.5rem 0.5rem; background: #5a1226; color: #f6e3c5; font-size: 1.35rem; font-weight: 700; }
+.about-end { background: linear-gradient(90deg, #4b0f1f, #7a1b2b); padding: clamp(2.5rem, 5vw, 4rem) 0; text-align: center; }
+.about-end .about-big { color: #f6e3c5; font-weight: 700; margin-bottom: 1.25rem; }
+.about-cream { --bs-btn-color: #4b0f1f; --bs-btn-bg: #f6e3c5; --bs-btn-border-color: #f6e3c5; --bs-btn-hover-color: #4b0f1f; --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff; }
+.home-page + .site-footer { margin-top: 0; }
+@media (max-width: 991.98px) { .about-cards { grid-template-columns: minmax(0, 1fr); } .about-team { grid-template-columns: repeat(2, minmax(0, 1fr)); } .about-split { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .about-arches { --side: min(30vw, 222px); } }
+@media (max-width: 575.98px) { .about-team { grid-template-columns: minmax(0, 1fr); } }
 
 /* A photo strip at the top of a page, photos on a vendor's page and in lists */
 .page-banner { display: block; width: 100%; height: clamp(110px, 17vw, 220px); object-fit: cover; border: 2px solid var(--ay-ink); margin-bottom: 1.5rem; }

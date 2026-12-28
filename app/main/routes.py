@@ -21,6 +21,12 @@ def home():
                            stages=demo_photos.WEDDING_STAGES, own_pictures=demo_photos.CATEGORY_PICTURES)
 
 
+@bp.route("/about")
+def about():
+    """Our story: why we made Ayojon and who made it."""
+    return render_template("main/about.html")
+
+
 @bp.route("/vendors")
 def vendors():
     """Module 2, feature 1: vendor search with filters and a map (see search.py)."""
