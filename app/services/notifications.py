@@ -1,6 +1,6 @@
 """In-app notifications with post-commit Firebase push delivery.
 
-Module 3, member 2 (Notifications & Email Reminders) adds an email copy: every notification is
+Module 3(Notifications & Email Reminders) adds an email copy: every notification is
 also emailed through Gmail (app/services/mailer.py) unless the call says email=False or the user
 turned emails off. notify() is a shorter way to call create_notification().
 """
