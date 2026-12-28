@@ -1,4 +1,4 @@
-"""Custom Package Builder (Module 2, feature 2).
+"""Custom Package Builder (Module 2).
 
 A couple picks one real vendor package per category (venue, catering, photography...),
 ticks optional add-ons and sets aside a budget per category. The API works out the live
