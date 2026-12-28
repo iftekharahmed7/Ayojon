@@ -1,24 +1,55 @@
 {% extends "base.html" %}
 {% block title %}Plan your wedding in one place{% endblock %}
+{% block main_class %}home-page{% endblock %}
 {% block content %}
-<div class="row align-items-center g-4 mb-5">
-  <div class="col-lg-6">
-    <h1>Plan your whole wedding in one place.</h1>
-    <p>Find verified venues, caterers, photographers, decorators and makeup artists across Bangladesh.
-       Keep your checklist, guest list and wedding schedule together, from gaye holud to bou bhaat.</p>
-    {% if current_user.is_authenticated %}
-      <a class="btn" href="{{ url_for('main.vendors') }}">Browse vendors</a>
-    {% else %}
-      <a class="btn me-2" href="{{ url_for('auth.register_role', role='couple') }}">Start planning</a>
-      <a class="btn" href="{{ url_for('auth.register_role', role='vendor') }}">List your business</a>
-    {% endif %}
-  </div>
-  <div class="col-lg-6">
+<section class="home-hero">
+  <img class="home-alpona home-alpona-top" src="{{ url_for('static', filename='img/alpona.svg') }}" alt="">
+  <img class="home-alpona home-alpona-low" src="{{ url_for('static', filename='img/alpona.svg') }}" alt="">
+  <div class="container home-hero-grid">
+    <div>
+      <p class="home-hello">From gaye holud to bou bhaat</p>
+      <h1>Plan your whole wedding in one place.</h1>
+      <p class="home-text">Find verified venues, caterers, photographers, decorators and makeup artists across Bangladesh.
+         Keep your checklist, guest list and wedding schedule together.</p>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        {% if current_user.is_authenticated %}
+          <a class="btn home-btn" href="{{ url_for('main.vendors') }}">Browse vendors</a>
+        {% else %}
+          <a class="btn home-btn" href="{{ url_for('auth.register_role', role='couple') }}">Start planning</a>
+          <a class="btn home-btn home-btn-light" href="{{ url_for('auth.register_role', role='vendor') }}">List your business</a>
+        {% endif %}
+      </div>
+
+      <form class="home-search" method="get" action="{{ url_for('main.vendors') }}" role="search" aria-label="Find a vendor">
+        <div>
+          <label for="home-category">I need</label>
+          <select class="form-select" id="home-category" name="category">
+            <option value="">Any vendor</option>
+            {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="home-city">In</label>
+          <select class="form-select" id="home-city" name="city">
+            <option value="">Any city</option>
+            {% for name in CITIES %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn home-btn" type="submit">Search</button>
+      </form>
+
+      <ul class="home-points">
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500 13.500 3.500V8c0 3.300-2.400 5.500-5.500 6.500C4.900 13.500 2.500 11.300 2.500 8V3.500zM5.500 8l1.800 1.800L10.700 6.300"/></svg>Vendors checked by our team</li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.800 1.900 3.900 4.300.6-3.100 3 .7 4.300L8 11.600l-3.800 2 .7-4.300-3.100-3 4.300-.6z"/></svg>Reviews from real bookings</li>
+        <li><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.500"/><path d="M2 6.500h12M5 1.500v3M11 1.500v3"/></svg>Checklist made for your date</li>
+      </ul>
+    </div>
     <img class="hero-photo" src="{{ url_for('static', filename='img/home-wedding.jpg') }}" width="761" height="1312"
          alt="A wedding welcome board, Sadman and Dighi, with white flowers">
   </div>
-</div>
+</section>
 
+<div class="container py-5">
 <h2 class="mb-1">Every part of your wedding</h2>
 <p class="text-secondary mb-3">From the engagement to the reception. Choose a part to see the vendors for it.</p>
 {% set category_ids = {} %}{% for category in categories %}{% set _ = category_ids.update({category.name: category.id}) %}{% endfor %}
@@ -63,5 +94,6 @@
   {% else %}
     <p>No categories yet.</p>
   {% endfor %}
+</div>
 </div>
 {% endblock %}
