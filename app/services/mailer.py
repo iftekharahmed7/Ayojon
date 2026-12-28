@@ -1,4 +1,4 @@
-"""Module 3 (member 2) and Module 4: emails through Gmail (Flask-Mail, SMTP).
+"""Module 3  emails through Gmail.
 
 queue_email() saves the email in the outbox (EmailLog) and sends it after the database commit.
 When email is not set up (no MAIL_USERNAME / MAIL_PASSWORD in .env) the email is still saved with
