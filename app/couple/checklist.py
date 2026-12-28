@@ -1,4 +1,4 @@
-"""Module 1, feature 2: the wedding checklist."""
+"""Module 1---the wedding checklist."""
 from flask import abort, flash, redirect, render_template, request, url_for
 
 from ..extensions import db
