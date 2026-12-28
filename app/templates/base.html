@@ -113,6 +113,9 @@
 {% if current_user.is_authenticated %}
 <script type="module" src="{{ url_for('static', filename='js/firebase-messaging.js') }}"></script>
 {% endif %}
+{% if request.endpoint == "vendor.calendar" %}
+  {% include "vendor/_vendor_google_popup.html" %}
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

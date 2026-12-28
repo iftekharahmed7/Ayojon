@@ -1,0 +1,52 @@
+{# Vendor Google Calendar sync: the pop-up (first visit) and a one-line status.
+   Included from vendor/calendar.html. vendor_google() comes from app/vendor/vendor_google_sync.py. #}
+{% set vg = vendor_google() %}
+
+{% if vg.connected %}
+  <div class="alert alert-success small" role="status">
+    Google Calendar sync is on{% if vg.email %} for {{ vg.email }}{% endif %}:
+    {{ vg.synced }} booking{{ "s" if vg.synced != 1 }} in your "Ayojon bookings" calendar.
+    {% if vg.missing %}{{ vg.missing }} upcoming booking{{ "s" if vg.missing != 1 }} not added yet.{% endif %}
+    <a href="{{ url_for('vendor.calendar_google_page') }}">See what is synced</a>
+  </div>
+{% else %}
+  <p class="small mb-3"><a href="{{ url_for('vendor.calendar_google_page') }}">Sync with Google Calendar</a></p>
+{% endif %}
+
+{% if vg.ask %}
+<div class="modal fade" id="vendorGoogleModal" tabindex="-1" aria-labelledby="vendorGoogleTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="vendorGoogleTitle">Sync with Google Calendar?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Ayojon can put your accepted bookings into your own Google Calendar, so you see them next to everything else.</p>
+        <ul class="small mb-0">
+          <li>It makes one calendar of its own, called "Ayojon bookings". It cannot see your other calendars.</li>
+          <li>New, moved and cancelled bookings update there by themselves.</li>
+          <li>You can turn it off at any time.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <form method="post" action="{{ url_for('vendor.calendar_google_decline') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">No thanks</button>
+        </form>
+        <form method="post" action="{{ url_for('vendor.calendar_google_connect') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">Yes, sync my calendar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // Bootstrap is loaded at the end of the page, so wait for it.
+  document.addEventListener("DOMContentLoaded", function () {
+    var box = document.getElementById("vendorGoogleModal");
+    if (box && window.bootstrap) { new window.bootstrap.Modal(box).show(); }
+  });
+</script>
+{% endif %}

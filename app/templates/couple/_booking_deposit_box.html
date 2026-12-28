@@ -1,0 +1,19 @@
+{# Booking deposit add-on. Include with:  {% with deposit_request = row %}{% include "couple/_booking_deposit_box.html" %}{% endwith %} #}
+{% set dep = booking_deposit(deposit_request) %}
+{% if dep and dep.state == "unpaid" %}
+  <div class="alert alert-danger mt-2" role="alert">
+    <strong>Date accepted - payment not completed.</strong>
+    Pay the deposit of <strong>{{ dep.amount|bdt }}</strong> within {{ dep.hold_hours }} hours to book this date.
+    {% if dep.expired %}The time is up. This date is being released.
+    {% else %}Time left: <strong>{{ dep.hours }} h {{ dep.minutes }} min</strong> (until {{ dep.pay_by|datetimefmt }}).{% endif %}
+    <div class="small">If it is not paid by then, the request is cancelled and the date goes back to other couples.</div>
+  </div>
+  {% if not dep.expired %}
+    <form method="post" action="{{ url_for('couple.booking_deposit_pay', request_id=dep.request_id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Pay deposit {{ dep.amount|bdt }}</button>
+    </form>
+  {% endif %}
+{% elif dep and dep.state == "paid" %}
+  <div class="alert alert-success mt-2">Deposit paid ({{ dep.amount|bdt }}). Your booking is confirmed.</div>
+{% endif %}

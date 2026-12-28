@@ -57,3 +57,5 @@ from . import bkash_deposit, calendar_sync, planner, reviews  # noqa: E402,F401
 
 
 from . import payment_history  # noqa: E402,F401
+from . import payment_hold_pages  # noqa: E402,F401
+from . import booking_deposit_pages  # noqa: E402,F401

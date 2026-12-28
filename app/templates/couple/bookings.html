@@ -29,12 +29,14 @@
                          confirm="Cancel this request?", css="btn btn-sm btn-danger-box") }}
       {% elif row.status == "accepted" %}
         <div class="small mt-2 mb-2">The vendor has accepted your booking request.</div>
+        {% with deposit_request = row %}{% include "couple/_booking_deposit_box.html" %}{% endwith %}
 
         {% if financial and financial.status == "pending_deposit" %}
           <div class="alert alert-info mt-2">
             <strong>Deposit required: {{ financial.deposit_amount|bdt }}</strong>
             <div class="small">Your vendor has accepted. Complete the deposit payment to confirm your booking.</div>
           </div>
+          {% with hold_booking = financial %}{% include "couple/_payment_hold_warning.html" %}{% endwith %}
           <a class="btn btn-primary"
              href="{{ url_for('couple.checkout', booking_id=financial.id) }}">
             Pay Deposit
