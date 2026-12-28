@@ -3,7 +3,7 @@ from flask_login import current_user
 
 from ..extensions import db
 from ..models import Ceremony, ServiceCategory, VendorProfile, WeddingProject
-from ..services import plans
+from ..services import demo_photos, plans
 from ..services import reviews as review_service
 from . import bp
 from .search import date_to_check, map_pins, my_wedding_ids, search_page
@@ -12,7 +12,7 @@ from .search import date_to_check, map_pins, my_wedding_ids, search_page
 @bp.route("/")
 def home():
     categories = ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all()
-    return render_template("main/home.html", categories=categories)
+    return render_template("main/home.html", categories=categories, photos=demo_photos.site_photos())
 
 
 @bp.route("/vendors")

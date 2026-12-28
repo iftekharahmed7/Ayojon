@@ -43,6 +43,21 @@ def register_cli(app):
         _user, created = create_admin(name.strip(), email, password)
         click.echo("Admin created." if created else "An account with this email already exists.")
 
+    @app.cli.command("demo-photos")
+    def demo_photos_command():
+        """Download free wedding photos for the home page and the demo vendors. Safe to run again."""
+        from .services.demo_photos import add_demo_photos
+        if app.config["IS_PRODUCTION"]:
+            raise click.ClickException("These photos are only for the demo vendors on your own computer.")
+        click.echo("Downloading the photos. This can take a minute...")
+        on_home, added, kept, failed = add_demo_photos()
+        click.echo(f"Home page: {on_home} photos ready.")
+        click.echo(f"Vendors that got photos ({len(added)}): {', '.join(added) or 'none'}")
+        if kept:
+            click.echo(f"Vendors who already had photos, left as they are: {', '.join(kept)}")
+        if failed:
+            click.echo(f"Could not download {len(failed)}: {', '.join(map(str, failed))}. Check the internet and run this again.")
+
     @app.cli.command("send-reminders")
     def send_reminders_command():
         """Module 3: send the checklist, deposit and wedding-date reminders that are due today."""

@@ -14,7 +14,11 @@
     {% endif %}
   </div>
   <div class="col-lg-6">
-    <div class="img-ph hero" role="img" aria-label="Image placeholder">[ wedding photo ]</div>
+    {% if photos.home %}
+      <img class="photo hero-photo" src="{{ url_for('main.uploaded_file', filename=photos.home) }}" alt="A bride's hands with mehndi, gold bangles and flowers">
+    {% else %}
+      <div class="img-ph hero" role="img" aria-label="Image placeholder">[ wedding photo ]</div>
+    {% endif %}
   </div>
 </div>
 
@@ -38,7 +42,13 @@
 <div class="row g-3">
   {% for category in categories %}
     <div class="col-6 col-md-3">
-      <a class="btn w-100" href="{{ url_for('main.vendors', category=category.id) }}">{{ category.name }}</a>
+      {% if photos[category.name] %}
+        <a class="category-tile" href="{{ url_for('main.vendors', category=category.id) }}">
+          <img class="photo" src="{{ url_for('main.uploaded_file', filename=photos[category.name]) }}" alt="" loading="lazy">
+          <span>{{ category.name }}</span></a>
+      {% else %}
+        <a class="btn w-100" href="{{ url_for('main.vendors', category=category.id) }}">{{ category.name }}</a>
+      {% endif %}
     </div>
   {% else %}
     <p>No categories yet.</p>

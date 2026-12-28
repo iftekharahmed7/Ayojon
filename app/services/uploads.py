@@ -7,7 +7,7 @@ from flask import current_app
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
-def _looks_like_image(data):
+def looks_like_image(data):
     """Check the first bytes of the file, not just its name."""
     if data[:3] == b"\xff\xd8\xff":
         return "jpg"
@@ -33,7 +33,7 @@ def save_photo(file_storage):
     if len(data) > limit:
         return None, f"'{original}' is larger than {limit // (1024 * 1024)} MB."
 
-    kind = _looks_like_image(data)
+    kind = looks_like_image(data)
     if kind is None:
         return None, f"'{original}' is not a valid image file."
 

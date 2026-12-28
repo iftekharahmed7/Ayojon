@@ -103,6 +103,15 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-bottom: 2px solid var(--ay-ink); }
 .photo-tile { border: 2px solid var(--ay-ink); }
 .photo-tile .photo { border-bottom: 0; }
+.photo.hero-photo { aspect-ratio: 16 / 10; border: 2px solid var(--ay-ink); }
+
+/* Home page: vendor categories with a photo */
+.category-tile { display: block; border: 2px solid var(--ay-ink); background: var(--ay-beige); color: var(--ay-ink); font-weight: 700; text-align: center; text-decoration: none; overflow: hidden; }
+.category-tile .photo { border-bottom: 0; transition: transform 0.3s ease; }
+.category-tile span { display: block; position: relative; padding: 0.5rem; background: var(--ay-beige); border-top: 2px solid var(--ay-ink); }
+.category-tile:hover .photo, .category-tile:focus-visible .photo { transform: scale(1.05); }
+.category-tile:hover span, .category-tile:focus-visible span { background: var(--ay-red); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .category-tile .photo { transition: none; } }
 
 /* ---- small pieces ---- */
 .tag { display: inline-block; border: 2px solid var(--ay-ink); padding: 0 0.4rem; font-size: 0.8rem; font-weight: 700; background: #fff; white-space: nowrap; }
