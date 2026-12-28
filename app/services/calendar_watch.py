@@ -1,4 +1,4 @@
-"""Module 3, member 2: keep Google Calendar up to date by itself.
+"""Module 3, keep Google Calendar up to date by itself.
 
 When a wedding project, wedding function, checklist task, booking request or financial booking is
 saved, the couple's Google Calendar (if they connected one) is synced right after the commit, in
