@@ -18,9 +18,10 @@ from sqlalchemy import select
 from .. import booking_models as b
 from ..booking_deposit_models import CLOSED, PAID, RELEASED, UNPAID, BookingDeposit
 from ..extensions import db
-from ..models import Booking, utcnow
+from ..models import Booking, QuoteRequest, utcnow
 from ..utils import format_bdt, format_date
 from . import bookings as bookings_service
+from . import payment_gateway
 from .bookings import on_status_change
 from .notifications import notify
 
@@ -32,7 +33,14 @@ MIN_DEPOSIT = Decimal("1000")
 FLAT_DEPOSIT = Decimal("5000")       # when the request has no estimated cost (no package chosen)
 
 
+def needs_quote(request):
+    """No package chosen = a custom price, so the couple asks for a quote instead of paying a fixed deposit."""
+    return not request.package_name
+
+
 def deposit_amount(request):
+    if needs_quote(request):
+        return Decimal("0")
     cost = Decimal(request.estimated_cost) if request.estimated_cost else None
     if cost is None or cost <= 0:
         return FLAT_DEPOSIT
@@ -55,11 +63,16 @@ def booking_changed(booking, old_status, new_status, actor):
                                   pay_by=utcnow() + timedelta(hours=HOLD_HOURS)))
     db.session.commit()
     row = deposit_of(booking.id)
-    notify(booking.project.owner, f"Pay within {HOLD_HOURS} hours to book your date",
-           f"{booking.vendor.business_name} is free on {format_date(booking.service_date, weekday=True)}. "
-           f"Pay the deposit of {format_bdt(row.amount)} within {HOLD_HOURS} hours to confirm it. "
-           "If it is not paid, the date is released.",
-           url_for("couple.bookings") + f"#request-{booking.id}")
+    day = format_date(booking.service_date, weekday=True)
+    if needs_quote(booking):
+        text = (f"{booking.vendor.business_name} is free on {day} and we are holding it for you for {HOLD_HOURS} hours. "
+                "Request a quote within that time to continue. If you do not, the date is released.")
+        title = f"Date held for {HOLD_HOURS} hours - request a quote"
+    else:
+        text = (f"{booking.vendor.business_name} is free on {day}. Pay the deposit of {format_bdt(row.amount)} within "
+                f"{HOLD_HOURS} hours to confirm it. If it is not paid, the date is released.")
+        title = f"Pay within {HOLD_HOURS} hours to book your date"
+    notify(booking.project.owner, title, text, url_for("couple.bookings") + f"#request-{booking.id}")
     db.session.commit()
 
 
@@ -69,7 +82,7 @@ def register():
 
 # ----- paying -----------------------------------------------------------------------------------------
 def can_pay(deposit):
-    return deposit.state == UNPAID and deposit.pay_by > utcnow() and deposit.booking_request.status == b.ACCEPTED
+    return deposit.state == UNPAID and not needs_quote(deposit.booking_request) and deposit.pay_by > utcnow() and deposit.booking_request.status == b.ACCEPTED
 
 
 def mark_paid(deposit, transaction_id):
@@ -93,8 +106,10 @@ def close_finished():
         request = deposit.booking_request
         paid_elsewhere = db.session.execute(select(Booking.id).where(
             Booking.booking_request_id == request.id, Booking.status.in_(("confirmed", "completed")))).first()
-        if request.status != b.ACCEPTED or paid_elsewhere:
-            deposit.state = PAID if paid_elsewhere else CLOSED
+        quote_started = needs_quote(request) and db.session.execute(select(QuoteRequest.id).where(
+            QuoteRequest.booking_request_id == request.id)).first()
+        if request.status != b.ACCEPTED or paid_elsewhere or quote_started:
+            deposit.state = PAID if paid_elsewhere else CLOSED     # the quote flow takes over (member 3)
             changed += 1
     if changed:
         db.session.commit()
@@ -113,11 +128,12 @@ def release_overdue():
                 bookings_service.cancel(request, actor="system")          # frees the date
             deposit.state = RELEASED
             day = format_date(request.service_date, weekday=True)
-            notify(request.project.owner, "Date released - deposit not paid",
-                   f"The deposit for {request.vendor.business_name} was not paid within {HOLD_HOURS} hours, so {day} "
+            what = "asked for a quote" if needs_quote(request) else "paid the deposit"
+            notify(request.project.owner, "Date released",
+                   f"You did not {what} for {request.vendor.business_name} within {HOLD_HOURS} hours, so {day} "
                    "is no longer held for you. You can send a new booking request.", None)
-            notify(request.vendor.user, "Date released - deposit not paid",
-                   f"{request.project.owner.name} did not pay within {HOLD_HOURS} hours. {day} is free on your "
+            notify(request.vendor.user, "Date released",
+                   f"{request.project.owner.name} did not {what} within {HOLD_HOURS} hours. {day} is free on your "
                    "calendar again.", None)
             db.session.commit()
             released += 1
@@ -140,7 +156,12 @@ def info(request):
     deposit = deposit_of(request.id)
     if deposit is None or deposit.state not in (UNPAID, PAID):
         return None
+    quote = needs_quote(request)
+    if quote and deposit.state == PAID:
+        return None
     seconds = max(int((deposit.pay_by - utcnow()).total_seconds()), 0)
     hours, rest = divmod(seconds, 3600)
     return {"state": deposit.state, "amount": deposit.amount, "pay_by": deposit.pay_by, "hours": hours,
-            "minutes": rest // 60, "expired": seconds == 0, "hold_hours": HOLD_HOURS, "request_id": request.id}
+            "minutes": rest // 60, "expired": seconds == 0, "hold_hours": HOLD_HOURS, "request_id": request.id,
+            "gateway": payment_gateway.provider_name(), "needs_quote": quote,
+            "vendor_id": request.vendor_id, "day": request.service_date}     # "bkash", "demo" or None

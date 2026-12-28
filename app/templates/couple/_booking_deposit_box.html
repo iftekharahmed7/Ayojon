@@ -1,6 +1,17 @@
 {# Booking deposit add-on. Include with:  {% with deposit_request = row %}{% include "couple/_booking_deposit_box.html" %}{% endwith %} #}
 {% set dep = booking_deposit(deposit_request) %}
-{% if dep and dep.state == "unpaid" %}
+{% if dep and dep.state == "unpaid" and dep.needs_quote %}
+  <div class="alert alert-danger mt-2" role="alert">
+    <strong>Date held for you - not confirmed yet.</strong>
+    This vendor has no fixed package for this booking, so ask for a quote to continue.
+    {% if dep.expired %}The time is up. This date is being released.
+    {% else %}Request the quote within <strong>{{ dep.hours }} h {{ dep.minutes }} min</strong> (until {{ dep.pay_by|datetimefmt }}).{% endif %}
+    <div class="small">After the vendor approves the quote you pay the deposit and the date is confirmed. If you do nothing, the date goes back to other couples.</div>
+  </div>
+  {% if not dep.expired %}
+    <a class="btn btn-primary" href="{{ url_for('couple.quote_request_new', vendor_id=dep.vendor_id, date=dep.day.isoformat()) }}">Request a quote</a>
+  {% endif %}
+{% elif dep and dep.state == "unpaid" %}
   <div class="alert alert-danger mt-2" role="alert">
     <strong>Date accepted - payment not completed.</strong>
     Pay the deposit of <strong>{{ dep.amount|bdt }}</strong> within {{ dep.hold_hours }} hours to book this date.
@@ -9,11 +20,20 @@
     <div class="small">If it is not paid by then, the request is cancelled and the date goes back to other couples.</div>
   </div>
   {% if not dep.expired %}
-    <form method="post" action="{{ url_for('couple.booking_deposit_pay', request_id=dep.request_id) }}" class="d-inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn btn-primary" type="submit">Pay deposit {{ dep.amount|bdt }}</button>
-    </form>
+    <div class="d-flex flex-wrap gap-2">
+      {% if dep.gateway %}
+        <form method="post" action="{{ url_for('couple.booking_deposit_pay', request_id=dep.request_id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary" type="submit">Pay {{ dep.amount|bdt }} with {{ "bKash" if dep.gateway == "bkash" else "demo payment" }}</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('couple.booking_deposit_pay_shurjopay', request_id=dep.request_id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary" type="submit">Pay {{ dep.amount|bdt }} with ShurjoPay</button>
+      </form>
+    </div>
   {% endif %}
 {% elif dep and dep.state == "paid" %}
   <div class="alert alert-success mt-2">Deposit paid ({{ dep.amount|bdt }}). Your booking is confirmed.</div>
 {% endif %}
+
