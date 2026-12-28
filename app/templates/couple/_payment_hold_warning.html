@@ -1,0 +1,15 @@
+{# Pay-within-24-hours warning. Include with:  {% with hold_booking = financial %}{% include "couple/_payment_hold_warning.html" %}{% endwith %}
+   hold_booking = the financial Booking that waits for its deposit. Shows nothing for other bookings. #}
+{% set hold = payment_hold(hold_booking) %}
+{% if hold %}
+  <div class="alert alert-danger mt-2" role="alert">
+    <strong>Booked - payment not completed.</strong>
+    You must pay the deposit within {{ hold.hold_hours }} hours to confirm this date.
+    {% if hold.expired %}
+      The time is up. This date is being released.
+    {% else %}
+      Time left: <strong>{{ hold.hours }} h {{ hold.minutes }} min</strong> (until {{ hold.pay_by|datetimefmt }}).
+    {% endif %}
+    <div class="small">If the deposit is not paid by then, the booking is cancelled and the date goes back to other couples.</div>
+  </div>
+{% endif %}
