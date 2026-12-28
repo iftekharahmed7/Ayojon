@@ -1,26 +1,32 @@
 # Render Blueprint: one web service + one PostgreSQL database, both on the free plan.
 # In Render: New > Blueprint > pick this repository.
+# Couples, vendors and the admin all use this one website: /login and /admin/login.
 services:
   - type: web
     name: ayojon
     runtime: python
     plan: free
     region: singapore
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && flask --app wsgi demo-photos --download-only
     # The free plan has no pre-deploy step, so the database is updated when the app starts.
-    startCommand: flask --app wsgi db upgrade && flask --app wsgi seed && gunicorn wsgi:app
+    startCommand: flask --app wsgi prepare && gunicorn wsgi:app --workers 1 --threads 4 --timeout 120
     healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.4
+      - key: FLASK_DEBUG
+        value: "0"
+      # The demo vendors, photos and the DEMO payment page. Take this out for a real site.
+      - key: DEMO_SITE
+        value: "1"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: ayojon-db
           property: connectionString
-      # Render asks for these two when the Blueprint is first created.
-      # `flask seed` then creates the admin account (password: 12+ characters).
+      # Render asks for these two when the Blueprint is first created. They make the admin account
+      # (password: 12+ characters). The demo admin of the laptop version is not made online.
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
