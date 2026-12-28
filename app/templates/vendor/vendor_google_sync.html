@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% block title %}Google Calendar sync{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="mb-1">Google Calendar sync</h1>
+    <div class="text-secondary">Your accepted bookings, copied into a calendar called "{{ calendar_name }}" in your Google account.
+      Ayojon only changes that calendar. It cannot see your other calendars.</div>
+  </div>
+  <a class="btn" href="{{ url_for('vendor.calendar') }}">&laquo; Availability calendar</a>
+</div>
+
+{% if connected %}
+  <div class="table-box p-3 mb-4">
+    <p class="mb-2"><span class="tag tag-approved">Sync is on</span>
+      {% if link.google_email %} Google account: <strong>{{ link.google_email }}</strong>{% endif %}</p>
+    <p class="mb-3 small text-secondary">
+      {% if link.last_synced_at %}Last synced {{ link.last_synced_at|datetimefmt }}.{% else %}Not synced yet.{% endif %}
+      {% if link.last_error %} Last problem: {{ link.last_error }}{% endif %}
+      {% if missing %} {{ missing }} upcoming booking{{ "s" if missing != 1 }} not added yet.{% endif %}
+    </p>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {{ f.post_button(url_for('vendor.calendar_google_sync'), "Sync now", css="btn") }}
+      <form method="post" action="{{ url_for('vendor.calendar_google_disconnect') }}" class="d-inline-flex gap-2 align-items-center"
+            data-confirm="Turn off Google Calendar sync?">
+        {{ f.csrf() }}
+        <label class="small mb-0"><input type="checkbox" name="remove_calendar" value="1"> also delete the "{{ calendar_name }}" calendar in Google</label>
+        <button class="btn" type="submit">Turn off</button>
+      </form>
+    </div>
+  </div>
+
+  <h2 class="fs-5">What is in your Google Calendar</h2>
+  {% if rows %}
+    <div class="table-box">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Date</th><th scope="col">Booking</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            {% set booking = row.booking %}
+            <tr>
+              <td>{{ booking.service_date|datefmt(true) }}</td>
+              <td>{{ booking.project.owner.name }}{% if booking.package_name %} &middot; {{ booking.package_name }}{% endif %}</td>
+              <td><span class="tag {{ booking.status_tag }}">{{ booking.status_label }}</span></td>
+              <td>{% if row.html_link %}<a href="{{ row.html_link }}" target="_blank" rel="noopener">Open in Google</a>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-secondary">Nothing yet. Accepted bookings appear here and in Google Calendar by themselves.</p>
+  {% endif %}
+{% else %}
+  <div class="table-box p-3 mb-4">
+    <p class="mb-3"><span class="tag tag-off">Sync is off</span></p>
+    {% if configured %}
+      <p>Google will ask you to allow Ayojon to make its own calendar in your account.</p>
+      {{ f.post_button(url_for('vendor.calendar_google_connect'), "Sync with Google Calendar", css="btn") }}
+    {% else %}
+      <p class="mb-0">Google Calendar is not set up on this site yet. Follow the steps below.</p>
+    {% endif %}
+  </div>
+{% endif %}
+
+<details class="mt-4">
+  <summary class="fw-bold">Setup for the site owner (one time)</summary>
+  <ol class="mt-2">
+    <li>In the Google Cloud console, open the same project and OAuth client that the couples' calendar uses, and make sure the <strong>Google Calendar API</strong> is on.</li>
+    <li>Under <strong>Authorised redirect URIs</strong> add this address as well, exactly:
+      <div><code>{{ redirect_uri }}</code></div></li>
+    <li>While the consent screen says "Testing", add each vendor's Google address under <strong>Test users</strong>.</li>
+    <li>Check <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> are in <code>.env</code>, then restart the app.</li>
+  </ol>
+  <p class="small text-secondary mb-0">The address must match exactly, including <code>127.0.0.1</code> versus <code>localhost</code> and the port.</p>
+</details>
+{% endblock %}
