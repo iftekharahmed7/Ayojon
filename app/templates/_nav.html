@@ -1,0 +1,126 @@
+{# The top menu. Links are grouped so the bar stays on one line. Used by base.html.
+   One link:  (page, text, start of the endpoint names that belong to it) #}
+{% set ep = request.endpoint or "" %}
+{% set role = current_user.role if current_user.is_authenticated else "" %}
+
+{% if role == "couple" %}
+  {% set menu = [
+    ("couple.dashboard", "Dashboard", ("couple.dashboard",)),
+    ("Planning", [
+      ("couple.checklist", "Checklist", ("couple.checklist",)),
+      ("couple.guests", "Guest list", ("couple.guest",)),
+      ("couple.timeline", "Timeline", ("couple.timeline", "couple.ceremony")),
+      ("couple.budget", "Budget", ("couple.budget",)),
+      ("couple.planner", "AI planner and chat", ("couple.planner", "couple.chat")),
+    ]),
+    ("Vendors", [
+      ("main.vendors", "Find vendors", ("main.vendor",)),
+      ("couple.my_wedding", "My Wedding", ("couple.my_wedding",)),
+      ("couple.builder", "Package builder", ("couple.builder",)),
+      ("couple.package_comparison", "Compare packages", ("couple.package_comparison",)),
+    ]),
+    ("Bookings", [
+      ("couple.bookings", "My bookings", ("couple.booking", "couple.review")),
+      ("couple.quote_requests", "Quote requests", ("couple.quote_request",)),
+      ("couple.payment_history", "Payment history", ("couple.payment", "couple.checkout")),
+    ]),
+  ] %}
+{% elif role == "vendor" %}
+  {% set menu = [
+    ("vendor.home", "My business", ("vendor.home", "vendor.dashboard", "vendor.profile", "vendor.package", "vendor.addon", "vendor.apply")),
+    ("Bookings", [
+      ("vendor.booking_requests", "Booking requests", ("vendor.booking",)),
+      ("vendor.quote_requests", "Quote requests", ("vendor.quote",)),
+      ("vendor.calendar", "Calendar", ("vendor.calendar",)),
+    ]),
+    ("Grow", [
+      ("vendor.plan", "My plan", ("vendor.plan",)),
+      ("vendor.analytics", "Analytics", ("vendor.analytics",)),
+      ("vendor.reviews", "Reviews", ("vendor.reviews",)),
+    ]),
+    ("main.vendors", "All vendors", ("main.vendor",)),
+  ] %}
+{% elif role == "admin" %}
+  {% set menu = [
+    ("admin.dashboard", "Overview", ("admin.dashboard",)),
+    ("Vendors", [
+      ("admin.vendors", "Vendor applications", ("admin.vendor",)),
+      ("admin.categories", "Categories", ("admin.categor",)),
+    ]),
+    ("Payments", [
+      ("admin.plan_payments", "Vendor plans", ("admin.plan_payments",)),
+      ("admin.commission_ledger", "Commission ledger", ("admin.commission",)),
+    ]),
+    ("System", [
+      ("admin.settings", "Settings and prices", ("admin.settings",)),
+      ("admin.users", "Users", ("admin.user",)),
+      ("admin.templates", "Templates", ("admin.templates", "admin.checklist", "admin.ceremony")),
+      ("admin.emails", "Emails", ("admin.email",)),
+      ("admin.activity", "Activity", ("admin.activity",)),
+    ]),
+  ] %}
+{% else %}
+  {% set menu = [("main.vendors", "Vendors", ("main.vendor",))] %}
+{% endif %}
+
+{% macro link(item, css) -%}
+  {% set on = ep.startswith(item[2]) %}
+  <a class="{{ css }}{{ ' active' if on }}"{% if on %} aria-current="page"{% endif %} href="{{ url_for(item[0]) }}">{{ item[1] }}</a>
+{%- endmacro %}
+
+<nav class="navbar navbar-expand-lg ay-nav" data-bs-theme="dark" aria-label="Main menu">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('main.home') }}">{{ site_name|upper }}</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+            aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        {% for item in menu %}
+          {% if item|length == 2 %}
+            {% set here = namespace(on=false) %}
+            {% for child in item[1] %}{% if ep.startswith(child[2]) %}{% set here.on = true %}{% endif %}{% endfor %}
+            <li class="nav-item dropdown">
+              <button class="nav-link dropdown-toggle{{ ' active' if here.on }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ item[0] }}</button>
+              <ul class="dropdown-menu" data-bs-theme="light">
+                {% for child in item[1] %}<li>{{ link(child, "dropdown-item") }}</li>{% endfor %}
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item">{{ link(item, "nav-link") }}</li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+
+      <ul class="navbar-nav align-items-lg-center">
+        {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link nav-bell{{ ' active' if ep.startswith('notifications.') }}" href="{{ url_for('notifications.index') }}" title="Notifications">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.9l-.8.2A4 4 0 0 0 4 6c0 .6-.1 2.2-.5 3.7-.1.8-.4 1.6-.7 2.3h10.4a12 12 0 0 1-.7-2.3C12.1 8.2 12 6.6 12 6a4 4 0 0 0-3.2-3.9L8 1.9zM14.2 12c.2.4.5.8.8 1H1c.3-.2.6-.6.8-1C2.7 10.2 3 6.9 3 6c0-2.4 1.7-4.4 4-4.9a1 1 0 1 1 2 0A5 5 0 0 1 13 6c0 .9.3 4.2 1.2 6z"/></svg>
+              <span class="nav-bell-text">Notifications</span>{% if unread_notifications %}<span class="nav-count" aria-label="{{ unread_notifications }} unread">{{ unread_notifications }}</span>{% endif %}</a>
+          </li>
+          <li class="nav-item dropdown">
+            <button class="nav-link dropdown-toggle nav-me" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ current_user.name }}</button>
+            <ul class="dropdown-menu dropdown-menu-end" data-bs-theme="light">
+              {% if role == "couple" %}
+                <li><a class="dropdown-item" href="{{ url_for('couple.project_edit') }}">Wedding details</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('couple.calendar_sync') }}">Google Calendar</a></li>
+                <li><hr class="dropdown-divider"></li>
+              {% endif %}
+              <li>
+                <form method="post" action="{{ url_for('auth.logout') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="dropdown-item" type="submit">Log out</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item">{{ link(("auth.login", "Log in", ("auth.login",)), "nav-link") }}</li>
+          <li class="nav-item"><a class="btn btn-nav" href="{{ url_for('auth.register') }}">Sign up</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
