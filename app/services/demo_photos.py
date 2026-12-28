@@ -17,8 +17,6 @@ from ..extensions import db
 from ..models import PortfolioPhoto, User, VendorProfile
 from .uploads import looks_like_image
 
-HOME_PHOTO = 28721955                      # mehndi and flowers at a Bangladeshi holud
-
 CATEGORY_PHOTOS = {
     "Venue": 20499528,
     "Catering": 33430560,
@@ -59,9 +57,9 @@ def site_filename(name):
 
 
 def site_photos():
-    """{'home': filename, 'Venue': filename, ...}: only the photos that are really on this computer."""
+    """{'Venue': filename, 'Catering': filename, ...}: only the photos that are really on this computer."""
     found = {}
-    for name in ["home", *CATEGORY_PHOTOS]:
+    for name in CATEGORY_PHOTOS:
         if os.path.isfile(_path(site_filename(name))):
             found[name] = site_filename(name)
     return found
@@ -97,9 +95,8 @@ def add_demo_photos():
     """Returns (photos on the home page, vendors that got photos, vendors left alone, ids that failed)."""
     failed = set()
     on_home = 0
-    for name, photo_id, width, height in [("home", HOME_PHOTO, 1600, 1000)] + [
-            (name, photo_id, 1200, 900) for name, photo_id in CATEGORY_PHOTOS.items()]:
-        if _fetch(photo_id, site_filename(name), width, height):
+    for name, photo_id in CATEGORY_PHOTOS.items():
+        if _fetch(photo_id, site_filename(name), 1200, 900):
             on_home += 1
         else:
             failed.add(photo_id)

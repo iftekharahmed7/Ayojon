@@ -23,15 +23,14 @@ def vendor(email):
 
 
 def test_photos_go_on_the_home_page_and_the_vendor_cards(app, client, demo, monkeypatch):
-    assert "[ wedding photo ]" in client.get("/").get_data(as_text=True)
     monkeypatch.setattr(demo_photos, "download", lambda *_: JPG)
     with app.app_context():
         on_home, added, kept, failed = demo_photos.add_demo_photos()
-        assert (on_home, len(added), kept, failed) == (8, len(demo_photos.VENDOR_PHOTOS), [], [])
+        assert (on_home, len(added), kept, failed) == (7, len(demo_photos.VENDOR_PHOTOS), [], [])
     home = client.get("/").get_data(as_text=True)
-    assert "[ wedding photo ]" not in home and home.count("category-tile") == 7
+    assert "img/home-wedding.jpg" in home and home.count("category-tile") == 7
     assert "[ no photo yet ]" not in client.get("/vendors").get_data(as_text=True)
-    assert client.get("/uploads/site-home.jpg").data == JPG
+    assert client.get("/uploads/site-venue.jpg").data == JPG
 
 
 def test_running_twice_adds_nothing_and_own_photos_are_kept(app, demo, monkeypatch):

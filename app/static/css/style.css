@@ -103,7 +103,7 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-bottom: 2px solid var(--ay-ink); }
 .photo-tile { border: 2px solid var(--ay-ink); }
 .photo-tile .photo { border-bottom: 0; }
-.photo.hero-photo { aspect-ratio: 16 / 10; border: 2px solid var(--ay-ink); }
+.hero-photo { display: block; width: auto; height: auto; max-width: 100%; max-height: 660px; margin: 0 auto; border: 2px solid var(--ay-ink); }
 
 /* Home page: vendor categories with a photo */
 .category-tile { display: block; border: 2px solid var(--ay-ink); background: var(--ay-beige); color: var(--ay-ink); font-weight: 700; text-align: center; text-decoration: none; overflow: hidden; }

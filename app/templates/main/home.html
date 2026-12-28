@@ -14,11 +14,8 @@
     {% endif %}
   </div>
   <div class="col-lg-6">
-    {% if photos.home %}
-      <img class="photo hero-photo" src="{{ url_for('main.uploaded_file', filename=photos.home) }}" alt="A bride's hands with mehndi, gold bangles and flowers">
-    {% else %}
-      <div class="img-ph hero" role="img" aria-label="Image placeholder">[ wedding photo ]</div>
-    {% endif %}
+    <img class="hero-photo" src="{{ url_for('static', filename='img/home-wedding.jpg') }}" width="761" height="1312"
+         alt="A wedding welcome board, Sadman and Dighi, with white flowers">
   </div>
 </div>
 
