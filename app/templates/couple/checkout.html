@@ -6,6 +6,7 @@
 <div class="container py-4">
 
     <h1 class="mb-4">Booking Checkout</h1>
+    {% with hold_booking = booking %}{% include "couple/_payment_hold_warning.html" %}{% endwith %}
 
     <div class="card mb-4">
         <div class="card-body">
