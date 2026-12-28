@@ -1,4 +1,4 @@
-﻿"""Couple area - Module 1 (features 2, 3 and 4) and Module 2.
+"""Couple area - Module 1 (features 2, 3 and 4) and Module 2.
 
 One file per feature so each teammate can work without touching the others:
     project.py             1.2 Wedding Project Setup & Auto Checklist (project part + dashboard)
@@ -58,4 +58,3 @@ from . import bkash_deposit, calendar_sync, planner, reviews  # noqa: E402,F401
 
 from . import payment_history  # noqa: E402,F401
 from . import payment_hold_pages  # noqa: E402,F401
-from . import booking_deposit_pages  # noqa: E402,F401
