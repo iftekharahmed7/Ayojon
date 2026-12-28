@@ -8,6 +8,7 @@
     </div>
     {% for ceremony in items %}
       <div class="tl-item">
+        {% if stage_photo(ceremony.name) %}<img class="stage-thumb no-print" src="{{ url_for('static', filename=stage_photo(ceremony.name)) }}" alt="">{% endif %}
         <div class="d-flex flex-wrap justify-content-between gap-2">
           <div>
             <span class="tl-time">{{ ceremony.time|timefmt or "Time not set" }}</span> - <strong>{{ ceremony.name }}</strong>

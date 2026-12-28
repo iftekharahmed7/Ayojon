@@ -63,9 +63,9 @@
       </div>
       <div class="card-body">
         {% if ceremonies %}
-          <ul class="mb-0">
+          <ul class="mb-0 stage-list">
             {% for ceremony in ceremonies %}
-              <li><strong>{{ ceremony.name }}</strong> - {{ ceremony.date|datefmt }}{% if ceremony.time %}, {{ ceremony.time|timefmt }}{% endif %}
+              <li>{% if stage_photo(ceremony.name) %}<img class="stage-thumb" src="{{ url_for('static', filename=stage_photo(ceremony.name)) }}" alt="">{% endif %}<strong>{{ ceremony.name }}</strong> - {{ ceremony.date|datefmt }}{% if ceremony.time %}, {{ ceremony.time|timefmt }}{% endif %}
                 <div class="text-secondary">{{ ceremony.venue or "Venue not set yet" }}</div></li>
             {% endfor %}
           </ul>

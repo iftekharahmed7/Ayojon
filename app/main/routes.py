@@ -11,13 +11,14 @@ from .search import date_to_check, map_pins, my_wedding_ids, search_page
 
 @bp.app_context_processor
 def photo_helpers():
-    return {"page_banner": demo_photos.page_banner}
+    return {"page_banner": demo_photos.page_banner, "stage_photo": demo_photos.stage_photo}
 
 
 @bp.route("/")
 def home():
     categories = ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all()
-    return render_template("main/home.html", categories=categories, photos=demo_photos.site_photos())
+    return render_template("main/home.html", categories=categories, photos=demo_photos.site_photos(),
+                           stages=demo_photos.WEDDING_STAGES)
 
 
 @bp.route("/vendors")

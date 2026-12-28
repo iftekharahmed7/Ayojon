@@ -19,6 +19,19 @@
   </div>
 </div>
 
+<h2 class="mb-1">Every part of your wedding</h2>
+<p class="text-secondary mb-3">From the engagement to the reception. Choose a part to see the vendors for it.</p>
+{% set category_ids = {} %}{% for category in categories %}{% set _ = category_ids.update({category.name: category.id}) %}{% endfor %}
+<div class="row g-3 mb-5">
+  {% for picture, title, category, link_text, _words in stages %}
+    <div class="col-6 col-lg-4">
+      <a class="category-tile stage-tile" href="{{ url_for('main.vendors', category=category_ids.get(category)) }}">
+        <img class="photo" src="{{ url_for('static', filename='img/' ~ picture ~ '.jpg') }}" alt="" loading="lazy">
+        <span>{{ title }}<small>{{ link_text }}</small></span></a>
+    </div>
+  {% endfor %}
+</div>
+
 <h2 class="mb-3">How it works</h2>
 <div class="row g-3 mb-5">
   <div class="col-md-4">

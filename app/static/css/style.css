@@ -122,6 +122,14 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .category-tile span { display: block; position: relative; padding: 0.5rem; background: var(--ay-beige); border-top: 2px solid var(--ay-ink); }
 .category-tile:hover .photo, .category-tile:focus-visible .photo { transform: scale(1.05); }
 .category-tile:hover span, .category-tile:focus-visible span { background: var(--ay-red); color: #fff; }
+/* The parts of a wedding (home page, timeline and dashboard) */
+.stage-tile .photo { aspect-ratio: 4 / 5; }
+.stage-tile span { font-size: 1.05rem; }
+.stage-tile small { display: block; font-size: 0.8rem; font-weight: 400; text-decoration: underline; }
+.stage-thumb { float: left; width: 72px; height: 72px; object-fit: cover; border: 2px solid var(--ay-ink); margin-right: 0.75rem; }
+.tl-item::after, .stage-list li::after { content: ""; display: block; clear: both; }
+.stage-list { list-style: none; padding-left: 0; }
+.stage-list li + li { margin-top: 0.6rem; }
 @media (prefers-reduced-motion: reduce) { .category-tile .photo { transition: none; } }
 
 /* ---- small pieces ---- */

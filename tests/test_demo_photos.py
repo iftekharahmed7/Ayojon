@@ -28,7 +28,7 @@ def test_photos_go_on_the_home_page_and_the_vendor_cards(app, client, demo, monk
         on_home, added, kept, failed = demo_photos.add_demo_photos()
         assert (on_home, len(added), kept, failed) == (18, len(demo_photos.VENDOR_PHOTOS), [], [])
     home = client.get("/").get_data(as_text=True)
-    assert "img/home-wedding.jpg" in home and home.count("category-tile") == 7
+    assert "img/home-wedding.jpg" in home and home.count("/uploads/site-") == 7
     assert "[ no photo yet ]" not in client.get("/vendors").get_data(as_text=True)
     assert client.get("/uploads/site-venue.jpg").data == JPG
 
@@ -89,3 +89,15 @@ def test_new_demo_photos_are_added_to_a_vendor_who_only_has_demo_photos(app, cli
         assert len(shapla.photos) == 3 and shapla.photos[0].filename.endswith("-33852468.jpg")
         page = client.get(f"/vendors/{shapla.id}").get_data(as_text=True)
     assert "vendor-cover-3" in page
+
+
+def test_our_own_pictures_for_every_part_of_the_wedding(app, client, demo):
+    home = client.get("/").get_data(as_text=True)
+    assert home.count("stage-tile") == 6
+    for picture, title, *_rest in demo_photos.WEDDING_STAGES:
+        assert title in home and client.get(f"/static/img/{picture}.jpg").status_code == 200
+    names = {"Engagement": "engagement", "Mehendi Night": "mehendi", "Gaye Holud": "holud", "Main Ceremony": "stage",
+             "Reception (Bou Bhaat)": "reception", "Wedding reception": "reception"}
+    for name, picture in names.items():
+        assert demo_photos.stage_photo(name) == f"img/{picture}.jpg"
+    assert demo_photos.stage_photo("Family dinner") is None and demo_photos.stage_photo("Catering tasting") is None

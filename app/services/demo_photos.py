@@ -10,6 +10,7 @@ It is safe to run again: files already there are kept, missing ones are added, a
 their own photos is left alone.
 """
 import os
+import re
 
 import requests
 from flask import current_app
@@ -111,6 +112,28 @@ def site_photos():
         if os.path.isfile(_path(site_filename(name))):
             found[name] = site_filename(name)
     return found
+
+
+# Our own pictures (in static/img, so they come with git): one for each part of a wedding.
+# picture, title on the home page, vendor category to open, link text, words in a function's name
+WEDDING_STAGES = [
+    ("engagement", "Engagement", "Photography", "Find photographers", ("engagement", "ring")),
+    ("mehendi", "Mehendi", "Mehendi Artist", "Find mehendi artists", ("mehendi", "mehndi", "henna")),
+    ("holud", "Gaye Holud", "Decoration", "Find holud stages", ("holud", "haldi", "turmeric")),
+    ("stage", "Wedding stage", "Decoration", "Find stage decorators", ("ceremony", "akdh", "akth", "nikah", "biye", "wedding")),
+    ("reception", "Reception", "Venue", "Find venues", ("reception", "bou bhaat", "walima")),
+    ("flowers", "Flowers and decor", "Decoration", "Find decorators", ()),
+]
+
+
+def stage_photo(function_name):
+    """'Gaye Holud' -> 'img/holud.jpg' for the timeline. None when no picture fits."""
+    name = (function_name or "").lower()
+    # Reception is checked before the main ceremony: "Wedding reception" is a reception.
+    for picture, _title, _category, _link, words in sorted(WEDDING_STAGES, key=lambda stage: stage[0] == "stage"):
+        if any(re.search(rf"\b{word}", name) for word in words):
+            return f"img/{picture}.jpg"
+    return None
 
 
 def page_banner(endpoint):
