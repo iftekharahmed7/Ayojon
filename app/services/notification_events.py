@@ -1,6 +1,6 @@
-"""Module 3, member 2: Notifications & Email Reminders - which events send a message.
+"""Module 3 (Notifications & Email Reminders ) which events send a message.
 
-Every message is an in-app notification plus an email (app/services/notifications.py).
+Every message is an in-app notification plus an email (notifications.py).
 
     booking requests      listens to app/services/bookings.py (on_status_change), so the booking
                           code does not change: new request, accepted, declined, new date
