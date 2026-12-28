@@ -96,6 +96,8 @@ def test_new_demo_photos_are_added_to_a_vendor_who_only_has_demo_photos(app, cli
 def test_our_own_pictures_for_every_part_of_the_wedding(app, client, demo):
     home = client.get("/").get_data(as_text=True)
     assert home.count("stage-tile") == 6
+    for picture in ("logo.png", "logo-mark.png", "icon.png", "alpona.svg"):
+        assert f"img/{picture}" in home and client.get(f"/static/img/{picture}").status_code == 200
     for picture in demo_photos.CATEGORY_PICTURES.values():
         assert home.count(f"img/{picture}.jpg") == 2          # its part of the wedding, and its category box
     for picture, title, *_rest in demo_photos.WEDDING_STAGES:

@@ -29,8 +29,11 @@ h2, .h2 { font-size: 1.25rem; font-weight: 700; }
 h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 
 /* ---- nav bar (templates/_nav.html): dark wine, rounded links with icons, one line ---- */
-.ay-nav { --cream: #f6e3c5; --wine: #4b0f1f; --bs-navbar-nav-link-padding-x: 1.05rem; background: linear-gradient(90deg, #4b0f1f, #7a1b2b); padding: 0.8rem 0; }
-.ay-nav .navbar-brand { font-weight: 700; font-size: 1.35rem; letter-spacing: 3px; color: var(--cream); margin-right: 1.25rem; }
+.ay-nav { --cream: #f6e3c5; --wine: #4b0f1f; --bs-navbar-nav-link-padding-x: 1.05rem; --bs-navbar-brand-padding-y: 0; background: linear-gradient(90deg, #4b0f1f, #7a1b2b); padding: 0.75rem 0; }
+.ay-nav .navbar-brand { font-weight: 700; font-size: 1.35rem; letter-spacing: 3px; color: var(--cream); margin-right: 1.25rem; display: inline-flex; align-items: center; gap: 0.7rem; }
+.ay-nav .navbar-brand:hover, .ay-nav .navbar-brand:focus { color: #fff; }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: #fffaf1; }
+.brand-mark img { height: 2.3rem; width: auto; }
 .ay-nav .navbar-nav { gap: 0.35rem; }
 .ay-nav .nav-link { color: #f8ece4; text-decoration: none; white-space: nowrap; padding: 0.5rem 1.05rem; border-radius: 999px; }
 .ay-nav button.nav-link { background: none; border: 0; text-align: left; }
@@ -131,6 +134,7 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .home-alpona { position: absolute; pointer-events: none; opacity: 0.2; }
 .home-alpona-top { width: 380px; top: -170px; left: 34%; }
 .home-alpona-low { width: 460px; bottom: -235px; left: -190px; }
+.home-logo { display: block; height: 150px; width: auto; margin-bottom: 1.25rem; }
 .home-hello { color: #7a1b2b; font-weight: 700; margin-bottom: 0.6rem; }
 .home-hero h1 { font-size: clamp(1.8rem, 3.1vw, 2.6rem); line-height: 1.25; color: #4b0f1f; margin-bottom: 1rem; text-wrap: balance; }
 .home-text { max-width: 38rem; color: #3d3632; margin-bottom: 1.5rem; }
@@ -281,6 +285,7 @@ legend.form-label { font-size: inherit; float: none; margin-bottom: 0.5rem; }
 .auth-page > .alert { max-width: 1240px; margin: 0 auto 1.5rem; }
 .auth-wrap { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 42rem); justify-content: space-between; align-items: center; gap: clamp(2rem, 6vw, 6rem); max-width: 1240px; margin: 0 auto; }
 .auth-hello { color: var(--wine); font-weight: 600; margin-bottom: 0.5rem; }
+.auth-hello img { height: 58px; width: auto; margin-right: 0.6rem; }
 .auth-page h1 { font-weight: 700; font-size: clamp(1.7rem, 2.6vw, 2.15rem); line-height: 1.25; color: var(--wine); margin-bottom: 0.75rem; text-wrap: balance; }
 .auth-text { color: #3d3632; margin-bottom: 1.75rem; text-wrap: pretty; }
 .auth-page h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 1rem; }

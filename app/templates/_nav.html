@@ -88,7 +88,7 @@
 
 <nav class="navbar navbar-expand-lg ay-nav" data-bs-theme="dark" aria-label="Main menu">
   <div class="container">
-    <a class="navbar-brand" href="{{ url_for('main.home') }}">{{ site_name|upper }}</a>
+    <a class="navbar-brand" href="{{ url_for('main.home') }}"><span class="brand-mark"><img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt=""></span>{{ site_name|upper }}</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
             aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>

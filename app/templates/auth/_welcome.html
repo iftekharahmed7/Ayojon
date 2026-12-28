@@ -11,7 +11,7 @@
 {% block content %}
 <div class="auth-wrap">
   <div class="auth-left">
-    <p class="auth-hello">Welcome to {{ site_name }}</p>
+    <p class="auth-hello"><img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt=""> Welcome to {{ site_name }}</p>
     <h1>{% block welcome_title %}Craft Your Dream Celebration{% endblock %}</h1>
     <p class="auth-text">{% block welcome_text %}Bangladesh's wedding planning platform. From gaye holud to the grand reception, plan every detail with ease.{% endblock %}</p>
     {% block auth_form %}{% endblock %}
