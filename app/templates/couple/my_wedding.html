@@ -49,6 +49,7 @@
               {% set vendor = booking.vendor %}
               <tr>
                 <td>
+                  {{ v.thumb(vendor) }}
                   <a class="fw-bold"
                      href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">
                     {{ vendor.business_name }}
@@ -94,6 +95,7 @@
             {% for vendor in vendors %}
               <tr>
                 <td>
+                  {{ v.thumb(vendor) }}
                   <a class="fw-bold"
                      href="{{ url_for('main.vendor_detail', vendor_id=vendor.id) }}">
                     {{ vendor.business_name }}

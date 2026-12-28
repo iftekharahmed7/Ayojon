@@ -26,7 +26,7 @@ def test_photos_go_on_the_home_page_and_the_vendor_cards(app, client, demo, monk
     monkeypatch.setattr(demo_photos, "download", lambda *_: JPG)
     with app.app_context():
         on_home, added, kept, failed = demo_photos.add_demo_photos()
-        assert (on_home, len(added), kept, failed) == (7, len(demo_photos.VENDOR_PHOTOS), [], [])
+        assert (on_home, len(added), kept, failed) == (18, len(demo_photos.VENDOR_PHOTOS), [], [])
     home = client.get("/").get_data(as_text=True)
     assert "img/home-wedding.jpg" in home and home.count("category-tile") == 7
     assert "[ no photo yet ]" not in client.get("/vendors").get_data(as_text=True)
@@ -62,3 +62,30 @@ def test_a_web_page_instead_of_a_photo_is_refused(app, demo, monkeypatch):
     with app.app_context():
         assert demo_photos.add_demo_photos()[1] == []
         assert demo_photos.site_photos() == {}
+
+
+def test_banner_only_on_the_right_pages(app, client, demo, monkeypatch):
+    assert "page-banner" not in client.get("/vendors").get_data(as_text=True)      # nothing downloaded yet
+    monkeypatch.setattr(demo_photos, "download", lambda *_: JPG)
+    with app.app_context():
+        demo_photos.add_demo_photos()
+        used = {name for _start, name in demo_photos.PAGE_BANNERS if name}
+        assert used == set(demo_photos.BANNER_PHOTOS)
+        assert demo_photos.page_banner("couple.dashboard") == "site-banner-mehndi.jpg"
+        for plain in ("main.home", "couple.checkout", "couple.payment_invoice", "couple.guest_qr_codes", "admin.users", None):
+            assert demo_photos.page_banner(plain) is None
+    for url in ("/vendors", "/login", "/register", "/register/couple"):
+        assert "page-banner" in client.get(url).get_data(as_text=True), url
+
+
+def test_new_demo_photos_are_added_to_a_vendor_who_only_has_demo_photos(app, client, demo, monkeypatch):
+    monkeypatch.setattr(demo_photos, "download", lambda *_: JPG)
+    with app.app_context():
+        monkeypatch.setitem(demo_photos.VENDOR_PHOTOS, "shapla@ayojon.test", [33852468])
+        demo_photos.add_demo_photos()
+        monkeypatch.setitem(demo_photos.VENDOR_PHOTOS, "shapla@ayojon.test", [33852468, 35985217, 33911554])
+        assert demo_photos.add_demo_photos()[1] == ["Shapla Convention Hall"]
+        shapla = vendor("shapla@ayojon.test")
+        assert len(shapla.photos) == 3 and shapla.photos[0].filename.endswith("-33852468.jpg")
+        page = client.get(f"/vendors/{shapla.id}").get_data(as_text=True)
+    assert "vendor-cover-3" in page

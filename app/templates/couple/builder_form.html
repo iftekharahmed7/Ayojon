@@ -35,7 +35,7 @@
             {% for row in group.vendors %}
               <div class="builder-vendor">
                 <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
-                  <span><a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=row.vendor.id) }}" target="_blank">{{ row.vendor.business_name }}</a>
+                  <span>{{ v.thumb(row.vendor) }}<a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=row.vendor.id) }}" target="_blank">{{ row.vendor.business_name }}</a>
                     <span class="small">{{ row.vendor.city }}, {{ v.rating(row.vendor) }}</span></span>
                   <span>
                     {% if row.saved %}<span class="tag">In My Wedding</span>{% endif %}

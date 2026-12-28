@@ -105,6 +105,17 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .photo-tile .photo { border-bottom: 0; }
 .hero-photo { display: block; width: auto; height: auto; max-width: 100%; max-height: 660px; margin: 0 auto; border: 2px solid var(--ay-ink); }
 
+/* A photo strip at the top of a page, photos on a vendor's page and in lists */
+.page-banner { display: block; width: 100%; height: clamp(110px, 17vw, 220px); object-fit: cover; border: 2px solid var(--ay-ink); margin-bottom: 1.5rem; }
+.vendor-cover { display: grid; gap: 6px; height: clamp(200px, 32vw, 400px); }
+.vendor-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; border: 2px solid var(--ay-ink); }
+.vendor-cover-2 { grid-template-columns: 2fr 1fr; }
+.vendor-cover-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.vendor-cover-3 img:first-child { grid-row: 1 / 3; }
+.vendor-thumb { width: 56px; height: 56px; object-fit: cover; border: 2px solid var(--ay-ink); margin-right: 0.6rem; float: left; }
+.card-header > .tag { align-self: center; }
+.card-header .vendor-thumb { width: 40px; height: 40px; float: none; vertical-align: middle; }
+
 /* Home page: vendor categories with a photo */
 .category-tile { display: block; border: 2px solid var(--ay-ink); background: var(--ay-beige); color: var(--ay-ink); font-weight: 700; text-align: center; text-decoration: none; overflow: hidden; }
 .category-tile .photo { border-bottom: 0; transition: transform 0.3s ease; }

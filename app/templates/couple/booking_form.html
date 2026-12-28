@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_forms.html" as f %}
+{% import "main/_vendor_bits.html" as v %}
 {% block title %}Request a booking{% endblock %}
 {% block content %}
 <h1 class="mb-1">Request a booking</h1>
@@ -33,6 +34,7 @@
 
   <div class="col-lg-5">
     <div class="card">
+      {{ v.card_photo(vendor) }}
       <div class="card-header">{{ vendor.business_name }}</div>
       <div class="card-body">
         <span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span>

@@ -1,5 +1,15 @@
 {# Small pieces used wherever a vendor is shown.  {% import "main/_vendor_bits.html" as v %} #}
 
+{# A small square photo of the vendor for lists. Shows nothing if they have no photos. #}
+{% macro thumb(vendor) -%}
+  {% if vendor and vendor.photos %}<img class="vendor-thumb" src="{{ url_for('main.uploaded_file', filename=vendor.photos[0].filename) }}" alt="" loading="lazy">{% endif %}
+{%- endmacro %}
+
+{# A photo across the top of a vendor's card. #}
+{% macro card_photo(vendor) -%}
+  {% if vendor and vendor.photos %}<img class="photo photo-short" src="{{ url_for('main.uploaded_file', filename=vendor.photos[0].filename) }}" alt="" loading="lazy">{% endif %}
+{%- endmacro %}
+
 {% macro rating(vendor) -%}
   {% if vendor.rating_avg is not none %}
     <span class="rating"><span aria-hidden="true">★</span> {{ "%.1f"|format(vendor.rating_avg) }}<span class="visually-hidden"> out of 5</span></span>

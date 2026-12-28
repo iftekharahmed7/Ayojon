@@ -85,7 +85,7 @@
     <div class="row g-2">
       {% for vendor in featured %}
         <div class="col-md-4">
-          <div class="card h-100"><div class="card-body py-2">
+          <div class="card h-100">{{ v.card_photo(vendor) }}<div class="card-body py-2">
             <a class="fw-bold" href="{{ url_for('main.vendor_detail', vendor_id=vendor.id, date=search.date.isoformat() if search.date else none) }}">{{ vendor.business_name }}</a>
             <div class="small"><span class="tag">{{ vendor.category.name }}</span> <span class="tag">{{ vendor.city }}</span></div>
             <div class="small">{{ v.rating(vendor) }}</div>

@@ -45,13 +45,13 @@ def register_cli(app):
 
     @app.cli.command("demo-photos")
     def demo_photos_command():
-        """Download free wedding photos for the home page and the demo vendors. Safe to run again."""
+        """Download free wedding photos for the pages and the demo vendors. Safe to run again."""
         from .services.demo_photos import add_demo_photos
         if app.config["IS_PRODUCTION"]:
             raise click.ClickException("These photos are only for the demo vendors on your own computer.")
         click.echo("Downloading the photos. This can take a minute...")
-        on_home, added, kept, failed = add_demo_photos()
-        click.echo(f"Home page: {on_home} photos ready.")
+        on_pages, added, kept, failed = add_demo_photos()
+        click.echo(f"Pages: {on_pages} photos ready.")
         click.echo(f"Vendors that got photos ({len(added)}): {', '.join(added) or 'none'}")
         if kept:
             click.echo(f"Vendors who already had photos, left as they are: {', '.join(kept)}")

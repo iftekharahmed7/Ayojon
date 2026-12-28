@@ -7,6 +7,12 @@
   <div class="alert alert-warning">Preview only. This profile is not public because it is not approved{% if not vendor.user.active %} or the account is deactivated{% endif %}.</div>
 {% endif %}
 
+{% if vendor.photos %}
+  <div class="vendor-cover vendor-cover-{{ [vendor.photos|length, 3]|min }} mb-3">
+    {% for photo in vendor.photos[:3] %}<img src="{{ url_for('main.uploaded_file', filename=photo.filename) }}" alt="{{ vendor.business_name if loop.first }}">{% endfor %}
+  </div>
+{% endif %}
+
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
     <h1 class="mb-1">{{ vendor.business_name }}</h1>

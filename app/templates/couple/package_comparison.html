@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% import "main/_vendor_bits.html" as v %}
 
 {% block title %}Package Comparison{% endblock %}
 
@@ -139,6 +140,7 @@
                                 </label>
                             </div>
 
+                            <div class="mb-3">{{ v.card_photo(package.vendor) }}</div>
                             <h5>{{ package.name }}</h5>
 
                             <p class="mb-1">

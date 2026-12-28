@@ -59,6 +59,7 @@
 
                             {% for package in packages %}
                             <td>
+                                {{ v.card_photo(package.vendor) }}
                                 <strong>
                                     {{ package.vendor.business_name }}
                                 </strong>

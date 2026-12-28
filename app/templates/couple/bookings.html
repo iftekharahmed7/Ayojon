@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% import "_forms.html" as f %}
 {% import "_booking_bits.html" as bits %}
+{% import "main/_vendor_bits.html" as v %}
 {% block title %}My bookings{% endblock %}
 
 {% macro booking_card(row) %}
   {% set financial = financial_bookings.get(row.id) %}
   <div class="card mb-3" id="request-{{ row.id }}">
     <div class="card-header d-flex flex-wrap justify-content-between gap-2">
-      <span><a href="{{ url_for('main.vendor_detail', vendor_id=row.vendor_id) }}">{{ row.vendor.business_name }}</a>
+      <span>{{ v.thumb(row.vendor) }}<a href="{{ url_for('main.vendor_detail', vendor_id=row.vendor_id) }}">{{ row.vendor.business_name }}</a>
         <span class="text-secondary fw-normal">({{ row.vendor.category.name }})</span></span>
       {{ bits.status_tag(row) }}
     </div>

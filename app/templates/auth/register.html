@@ -6,6 +6,7 @@
 <div class="row g-3" style="max-width: 48rem;">
   <div class="col-md-6">
     <div class="card h-100">
+      {% if page_banner("couple.dashboard") %}<img class="photo photo-short" src="{{ url_for('main.uploaded_file', filename=page_banner('couple.dashboard')) }}" alt="">{% endif %}
       <div class="card-header">I am planning a wedding</div>
       <div class="card-body">
         <p>Set up your wedding project, get a checklist, manage your guests and schedule, and find vendors.</p>
@@ -15,6 +16,7 @@
   </div>
   <div class="col-md-6">
     <div class="card h-100">
+      {% if page_banner("couple.my_wedding") %}<img class="photo photo-short" src="{{ url_for('main.uploaded_file', filename=page_banner('couple.my_wedding')) }}" alt="">{% endif %}
       <div class="card-header">I offer wedding services</div>
       <div class="card-body">
         <p>List your venue, catering, photography, decoration or makeup business after our team verifies it.</p>

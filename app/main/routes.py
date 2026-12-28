@@ -9,6 +9,11 @@ from . import bp
 from .search import date_to_check, map_pins, my_wedding_ids, search_page
 
 
+@bp.app_context_processor
+def photo_helpers():
+    return {"page_banner": demo_photos.page_banner}
+
+
 @bp.route("/")
 def home():
     categories = ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all()
