@@ -1,4 +1,4 @@
-﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import {
     getMessaging,
     getToken,
@@ -19,10 +19,65 @@ const firebaseConfig = {
 const vapidKey =
     "BCbTUwYDydWgv1zPSn6nFnYyFmDNd4717WfRb7cPRdoz2Wq4FamQL5P41WOLNHUCyYvlMT584pkrFlUgkHWd5Y8";
 
-async function startPushNotifications() {
-    const button = document.getElementById("enable-push-notifications");
+// A small box on the page. It shows the message also when Windows or the browser hides pop-ups.
+function showOnPage(title, body, link) {
+    let area = document.getElementById("push-toasts");
+    if (!area) {
+        area = document.createElement("div");
+        area.id = "push-toasts";
+        area.className = "toast-container position-fixed bottom-0 end-0 p-3";
+        area.setAttribute("aria-live", "polite");
+        document.body.appendChild(area);
+    }
 
-    if (!button) return;
+    const box = document.createElement("div");
+    box.className = "toast show";
+    box.setAttribute("role", "status");
+    box.style.setProperty("--bs-toast-bg", "#fffdf8");
+    box.style.setProperty("--bs-toast-header-bg", "#f4e8d6");
+
+    const head = document.createElement("div");
+    head.className = "toast-header";
+    const name = document.createElement("strong");
+    name.className = "me-auto";
+    name.textContent = title;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-close";
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", () => box.remove());
+    head.append(name, close);
+
+    const text = document.createElement("div");
+    text.className = "toast-body";
+    text.textContent = body + " ";
+    // Only links to pages on this site.
+    if (link.startsWith("/") && !link.startsWith("//")) {
+        const open = document.createElement("a");
+        open.href = link;
+        open.textContent = "Open";
+        text.append(open);
+    }
+
+    box.append(head, text);
+    area.append(box);
+    window.setTimeout(() => box.remove(), 12000);
+}
+
+async function startPushNotifications() {
+    // The button is only on the Notifications page. Every other page still listens for messages,
+    // because Firebase hands them to the open page and shows nothing by itself.
+    const button =
+        document.getElementById("enable-push-notifications") ||
+        document.createElement("button");
+    const onNotificationsPage = button.isConnected;
+
+    if (
+        !onNotificationsPage &&
+        !("Notification" in window && Notification.permission === "granted")
+    ) {
+        return;
+    }
 
     try {
         if (
@@ -50,6 +105,8 @@ async function startPushNotifications() {
                 "";
 
             const link = payload.data?.link || "/";
+
+            showOnPage(title, body, link);
 
             if (Notification.permission === "granted") {
                 const notification = new Notification(title, { body });

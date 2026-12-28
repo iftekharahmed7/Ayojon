@@ -180,13 +180,22 @@ The keys go in `.env` (see `.env.example`), then restart.
 
 `render.yaml` describes a free web service and a free PostgreSQL database.
 In Render choose New > Blueprint, pick the repository, and enter `ADMIN_EMAIL` and `ADMIN_PASSWORD` when asked.
+It is one website for everybody: couples and vendors log in at `/login`, the admin at `/admin/login`.
 
-Things to know:
+- **Build:** installs the packages and downloads the demo photos into `photo-cache/`.
+- **Every start:** `flask prepare` updates the database and adds the base data, then gunicorn starts.
+- **Demo site:** `DEMO_SITE=1` (set in `render.yaml`) adds the demo vendors, their photos and the DEMO payment page.
+  The demo couple and vendors keep the public password `demo12345`, but there is no demo admin online: the admin is
+  the one from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Take `DEMO_SITE` out for a real site.
+
+Things to know about the free plan:
 
 - The app refuses to start in production without a `SECRET_KEY` (Render generates one from `render.yaml`).
-- Portfolio photos are saved on the server's disk. Render's free plan wipes that disk on every deploy or restart,
-  so uploaded photos will disappear there. Use a Render disk (set `UPLOAD_FOLDER`) or cloud storage before a real launch.
-- `render.yaml` has not been deployed yet. The app, migrations and tests were run on PostgreSQL 16 locally.
+- Files are wiped at every restart. The demo photos come back by themselves, photos that a vendor uploads do not.
+- Free web services cannot reach Gmail's mail ports, so leave `MAIL_USERNAME` and `MAIL_PASSWORD` empty there.
+  Emails are then kept in Admin > Emails as "Not sent". In-app notifications work.
+- The site sleeps after 15 quiet minutes, and the free database ends after 30 days.
+- Google Calendar needs the new address in Google Cloud: `https://<your-site>.onrender.com/couple/calendar/callback`.
 
 ## REST API (Postman assignment)
 

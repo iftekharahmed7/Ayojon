@@ -8,9 +8,14 @@ suggest that the person in it recommends a business.
 The files are saved in the uploads folder (not in git), so run the command once on each computer.
 It is safe to run again: files already there are kept, missing ones are added, and a vendor who uploaded
 their own photos is left alone.
+
+On Render the uploads folder is emptied at every restart. There the build step downloads the files into
+photo-cache/ (flask demo-photos --download-only), which stays, and every start copies them back.
 """
 import os
 import re
+import shutil
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from flask import current_app
@@ -153,10 +158,46 @@ def download(photo_id, width, height):
     return response.content
 
 
+PAGE_SIZE, BANNER_SIZE, VENDOR_SIZE = (1200, 900), (1600, 440), (1200, 900)
+
+
+def _cached(photo_id, width, height):
+    folder = os.path.join(os.path.dirname(current_app.root_path), "photo-cache")
+    return os.path.join(folder, f"{photo_id}-{width}x{height}.jpg")
+
+
+def fill_cache():
+    """Download every photo into photo-cache/. Returns how many are there. Needs no database."""
+    wanted = [(photo_id, *PAGE_SIZE) for photo_id in CATEGORY_PHOTOS.values()]
+    wanted += [(photo_id, *BANNER_SIZE) for photo_id in BANNER_PHOTOS.values()]
+    wanted += [(photo_id, *VENDOR_SIZE) for ids in VENDOR_PHOTOS.values() for photo_id in ids]
+    todo = {_cached(*photo): photo for photo in wanted}
+    os.makedirs(os.path.dirname(next(iter(todo))), exist_ok=True)
+
+    def save(item):
+        path, photo = item
+        if not os.path.isfile(path):
+            try:
+                data = download(*photo)
+            except requests.RequestException:
+                return False
+            if looks_like_image(data) != "jpg":
+                return False
+            with open(path, "wb") as handle:
+                handle.write(data)
+        return True
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return sum(pool.map(save, todo.items()))
+
+
 def _fetch(photo_id, filename, width, height):
     """Make sure the file is in the uploads folder. Returns True when it is."""
     path = _path(filename)
     if os.path.isfile(path):
+        return True
+    if os.path.isfile(_cached(photo_id, width, height)):
+        shutil.copyfile(_cached(photo_id, width, height), path)
         return True
     try:
         data = download(photo_id, width, height)
@@ -173,8 +214,8 @@ def add_demo_photos():
     """Returns (photos on the pages, vendors that got photos, vendors left alone, ids that failed)."""
     failed = set()
     on_pages = 0
-    files = [(photo_id, site_filename(name), 1200, 900) for name, photo_id in CATEGORY_PHOTOS.items()]
-    files += [(photo_id, site_filename(f"banner-{name}"), 1600, 440) for name, photo_id in BANNER_PHOTOS.items()]
+    files = [(photo_id, site_filename(name), *PAGE_SIZE) for name, photo_id in CATEGORY_PHOTOS.items()]
+    files += [(photo_id, site_filename(f"banner-{name}"), *BANNER_SIZE) for name, photo_id in BANNER_PHOTOS.items()]
     for photo_id, filename, width, height in files:
         if _fetch(photo_id, filename, width, height):
             on_pages += 1
@@ -193,12 +234,10 @@ def add_demo_photos():
         good = []
         for photo_id in photo_ids:
             filename = f"demo-{vendor.id}-{photo_id}.jpg"
-            if filename in have:
-                continue
-            if _fetch(photo_id, filename, 1200, 900):
-                good.append(filename)
-            else:
+            if not _fetch(photo_id, filename, *VENDOR_SIZE):      # also brings back a file that was lost
                 failed.add(photo_id)
+            elif filename not in have:
+                good.append(filename)
         for filename in good:
             db.session.add(PortfolioPhoto(vendor=vendor, filename=filename))
         if good:

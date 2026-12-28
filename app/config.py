@@ -21,6 +21,9 @@ DEV_SECRET_KEY = "dev-secret-change-me"
 class Config:
     # True on Render (it sets RENDER=true) or when APP_ENV=production.
     IS_PRODUCTION = bool(os.environ.get("RENDER")) or os.environ.get("APP_ENV") == "production"
+    # A public demo of the project, for example on Render: DEMO_SITE=1 adds the demo vendors, their photos
+    # and the DEMO payment page. A real site for customers must not set it.
+    DEMO_SITE = os.environ.get("DEMO_SITE") == "1"
     TRUST_PROXY = IS_PRODUCTION or os.environ.get("TRUST_PROXY") == "1"
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or DEV_SECRET_KEY
@@ -47,7 +50,7 @@ class Config:
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD") or None
     MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER") or MAIL_USERNAME
     # Site address used for links inside emails sent outside a web request (the daily reminders).
-    SITE_URL = (os.environ.get("SITE_URL") or "http://127.0.0.1:5000").rstrip("/")
+    SITE_URL = (os.environ.get("SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:5000").rstrip("/")
     AUTO_DAILY_REMINDERS = True                # send due reminders once a day without a cron job
     # Emails and calendar updates run in a background thread after the database is saved,
     # so pages stay fast. Tests switch this off to wait for them.
@@ -64,7 +67,7 @@ class Config:
 
     # bKash sandbox: BKASH_USERNAME, BKASH_PASSWORD, BKASH_APP_KEY, BKASH_APP_SECRET, BKASH_BASE_URL
     # (read in app/api/bkash.py). Without them, development shows a clearly marked demo payment page.
-    ALLOW_DEMO_PAYMENTS = not IS_PRODUCTION
+    ALLOW_DEMO_PAYMENTS = not IS_PRODUCTION or DEMO_SITE
 
     # Cookies
     SESSION_COOKIE_HTTPONLY = True

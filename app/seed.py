@@ -275,15 +275,22 @@ def fill_demo_details():
             package.extra_charges = package.extra_charges or extra_charges
 
 
-def seed_demo():
-    """Create demo accounts. All of them use DEMO_PASSWORD."""
+def seed_demo(with_admin=True):
+    """Create demo accounts. All of them use DEMO_PASSWORD.
+
+    with_admin=False is for a site on the internet: everybody can read DEMO_PASSWORD in the code, so
+    there the admin is only the one from ADMIN_EMAIL and ADMIN_PASSWORD.
+    """
     seed_base()
     categories = {row.name: row for row in ServiceCategory.query.all()}
     created = []
 
-    admin, was_created = create_admin("Demo Admin", "admin@ayojon.test", DEMO_PASSWORD)
-    if was_created:
-        created.append(("admin", admin.email))
+    if with_admin:
+        admin, was_created = create_admin("Demo Admin", "admin@ayojon.test", DEMO_PASSWORD)
+        if was_created:
+            created.append(("admin", admin.email))
+    else:
+        admin = User.query.filter_by(role=c.ROLE_ADMIN).order_by(User.id).first()
 
     for index, (business, owner, email, category, city, status, description,
                 packages, addons) in enumerate(DEMO_VENDORS):
