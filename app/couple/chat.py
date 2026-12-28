@@ -98,11 +98,15 @@ def chat_send():
                                          "একটু পরে আবার চেষ্টা করুন।")))
 
     earlier = [(row.role, row.content) for row in _recent(ai_chat.HISTORY_LIMIT)]
+    project = current_project()
+    found = chat_vendor_budget.lookup(project, text)
+    system = ai_chat.system_prompt(_facts(project)) + (chat_vendor_budget.facts_block(found) if found else "")
     try:
-        reply = ai_chat.ask(ai_chat.system_prompt(_facts(current_project())), earlier + [("user", text)])
+        reply = ai_chat.ask(system, earlier + [("user", text)])
     except ai_chat.AIUnavailable as problem:
-        # Nothing is saved, so the couple can send the same question again.
-        return _respond(("danger", problem.message))
+        if not found:
+            return _respond(("danger", problem.message))
+        reply = chat_vendor_budget.canned_reply(found)
 
     db.session.add(ChatMessage(user_id=current_user.id, role="user", content=text))
     db.session.add(ChatMessage(user_id=current_user.id, role="assistant", content=reply))
