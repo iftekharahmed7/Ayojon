@@ -36,9 +36,13 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .ay-nav .nav-link:hover, .ay-nav .nav-link:focus { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
 .ay-nav .nav-link:focus-visible { outline: 2px solid #fff; outline-offset: -2px; box-shadow: none; }
 .ay-nav .nav-link.active { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
-.ay-nav .navbar-nav { gap: 0.25rem; }
+.ay-nav .navbar-nav { gap: 0.6rem; }
+/* The main links are beige boxes, like the buttons. The page you are on is black. */
+.ay-nav .nav-main .nav-link { background: var(--ay-beige); color: var(--ay-ink); border: 2px solid var(--ay-ink); padding: 0.3rem 0.85rem; font-weight: 700; text-decoration: none; }
+.ay-nav .nav-main .nav-link:hover, .ay-nav .nav-main .nav-link:focus, .ay-nav .nav-main .nav-link.show { background: #fff; color: var(--ay-ink); text-decoration: none; }
+.ay-nav .nav-main .nav-link.active { background: var(--ay-ink); color: #fff; text-decoration: none; }
 .ay-nav .navbar-toggler { border: 2px solid #fff; border-radius: 0; }
-.ay-nav .dropdown-menu { min-width: 14rem; margin-top: 0.6rem; padding: 0; border: 2px solid var(--ay-ink); border-radius: 0; background: #fff; font-size: inherit; }
+.ay-nav .dropdown-menu { min-width: 14rem; margin-top: 0.35rem; padding: 0; border: 2px solid var(--ay-ink); border-radius: 0; background: #fff; font-size: inherit; }
 .ay-nav .dropdown-item { padding: 0.6rem 0.9rem; color: var(--ay-ink); }
 .ay-nav .dropdown-item:hover, .ay-nav .dropdown-item:focus { color: var(--ay-ink); background: var(--ay-beige); }
 .ay-nav .dropdown-item.active { color: var(--ay-ink); background: var(--ay-beige); font-weight: 700; }
@@ -48,6 +52,7 @@ h3, .h3 { font-size: 1.05rem; font-weight: 700; }
 .nav-bell svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
 @media (min-width: 992px) { .nav-bell-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 991.98px) {
+  .ay-nav .navbar-collapse { padding-top: 0.75rem; }
   .ay-nav .nav-link { width: 100%; }
   .ay-nav .dropdown-menu { margin: 0.2rem 0 0.5rem; }
 }
