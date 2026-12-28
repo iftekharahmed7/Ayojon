@@ -1,4 +1,4 @@
-"""Module 1, feature 2: wedding project setup (and the couple's dashboard)."""
+"""Module -- wedding project setup (couple dashboard)."""
 from decimal import Decimal
 
 from flask import flash, redirect, render_template, request, url_for
