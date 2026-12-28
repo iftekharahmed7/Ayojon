@@ -19,14 +19,13 @@ from ..extensions import db
 from ..models import PortfolioPhoto, User, VendorProfile
 from .uploads import looks_like_image
 
+# Home page category boxes. Our own pictures (static/img) first, free photos for the rest.
+CATEGORY_PICTURES = {"Mehendi Artist": "mehendi", "Decoration": "stage", "Venue": "reception"}
 CATEGORY_PHOTOS = {
-    "Venue": 20499528,
     "Catering": 33430560,
     "Photography": 12200847,
     "Cinematography": 13884201,
-    "Decoration": 33508474,
     "Makeup Artist": 318379,
-    "Mehendi Artist": 28496968,
 }
 
 # The wide strip at the top of a page.
@@ -106,7 +105,7 @@ def site_filename(name):
 
 
 def site_photos():
-    """{'Venue': filename, 'Catering': filename, ...}: only the photos that are really on this computer."""
+    """{'Catering': filename, 'Makeup Artist': filename, ...}: only the photos that are really on this computer."""
     found = {}
     for name in CATEGORY_PHOTOS:
         if os.path.isfile(_path(site_filename(name))):

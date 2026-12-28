@@ -18,7 +18,7 @@ def photo_helpers():
 def home():
     categories = ServiceCategory.query.filter_by(active=True).order_by(ServiceCategory.name).all()
     return render_template("main/home.html", categories=categories, photos=demo_photos.site_photos(),
-                           stages=demo_photos.WEDDING_STAGES)
+                           stages=demo_photos.WEDDING_STAGES, own_pictures=demo_photos.CATEGORY_PICTURES)
 
 
 @bp.route("/vendors")

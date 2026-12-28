@@ -52,9 +52,9 @@
 <div class="row g-3">
   {% for category in categories %}
     <div class="col-6 col-md-3">
-      {% if photos[category.name] %}
+      {% if own_pictures[category.name] or photos[category.name] %}
         <a class="category-tile" href="{{ url_for('main.vendors', category=category.id) }}">
-          <img class="photo" src="{{ url_for('main.uploaded_file', filename=photos[category.name]) }}" alt="" loading="lazy">
+          <img class="photo" src="{{ url_for('static', filename='img/' ~ own_pictures[category.name] ~ '.jpg') if own_pictures[category.name] else url_for('main.uploaded_file', filename=photos[category.name]) }}" alt="" loading="lazy">
           <span>{{ category.name }}</span></a>
       {% else %}
         <a class="btn w-100" href="{{ url_for('main.vendors', category=category.id) }}">{{ category.name }}</a>

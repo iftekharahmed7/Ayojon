@@ -26,11 +26,11 @@ def test_photos_go_on_the_home_page_and_the_vendor_cards(app, client, demo, monk
     monkeypatch.setattr(demo_photos, "download", lambda *_: JPG)
     with app.app_context():
         on_home, added, kept, failed = demo_photos.add_demo_photos()
-        assert (on_home, len(added), kept, failed) == (18, len(demo_photos.VENDOR_PHOTOS), [], [])
+        assert (on_home, len(added), kept, failed) == (15, len(demo_photos.VENDOR_PHOTOS), [], [])
     home = client.get("/").get_data(as_text=True)
-    assert "img/home-wedding.jpg" in home and home.count("/uploads/site-") == 7
+    assert "img/home-wedding.jpg" in home and home.count("/uploads/site-") == 4
     assert "[ no photo yet ]" not in client.get("/vendors").get_data(as_text=True)
-    assert client.get("/uploads/site-venue.jpg").data == JPG
+    assert client.get("/uploads/site-catering.jpg").data == JPG
 
 
 def test_running_twice_adds_nothing_and_own_photos_are_kept(app, demo, monkeypatch):
@@ -94,6 +94,8 @@ def test_new_demo_photos_are_added_to_a_vendor_who_only_has_demo_photos(app, cli
 def test_our_own_pictures_for_every_part_of_the_wedding(app, client, demo):
     home = client.get("/").get_data(as_text=True)
     assert home.count("stage-tile") == 6
+    for picture in demo_photos.CATEGORY_PICTURES.values():
+        assert home.count(f"img/{picture}.jpg") == 2          # its part of the wedding, and its category box
     for picture, title, *_rest in demo_photos.WEDDING_STAGES:
         assert title in home and client.get(f"/static/img/{picture}.jpg").status_code == 200
     names = {"Engagement": "engagement", "Mehendi Night": "mehendi", "Gaye Holud": "holud", "Main Ceremony": "stage",
