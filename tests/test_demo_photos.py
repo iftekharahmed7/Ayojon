@@ -74,8 +74,10 @@ def test_banner_only_on_the_right_pages(app, client, demo, monkeypatch):
         assert demo_photos.page_banner("couple.dashboard") == "site-banner-mehndi.jpg"
         for plain in ("main.home", "couple.checkout", "couple.payment_invoice", "couple.guest_qr_codes", "admin.users", None):
             assert demo_photos.page_banner(plain) is None
-    for url in ("/vendors", "/login", "/register", "/register/couple"):
-        assert "page-banner" in client.get(url).get_data(as_text=True), url
+    assert "page-banner" in client.get("/vendors").get_data(as_text=True)
+    for url in ("/login", "/register", "/register/couple", "/register/vendor"):   # these have our own pictures instead
+        page = client.get(url).get_data(as_text=True)
+        assert page.count("auth-photo auth-photo-") == 6 and "page-banner" not in page, url
 
 
 def test_new_demo_photos_are_added_to_a_vendor_who_only_has_demo_photos(app, client, demo, monkeypatch):

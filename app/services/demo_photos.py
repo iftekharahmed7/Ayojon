@@ -44,11 +44,10 @@ BANNER_PHOTOS = {
 }
 
 # Page (start of the endpoint name) -> banner. The first match wins. Pages that are not listed
-# (home, a vendor's own page, checkout, invoices, QR codes, admin) stay without one.
+# (home, log in and sign up, a vendor's own page, checkout, invoices, QR codes, admin) stay without one.
 PAGE_BANNERS = [
     ("main.vendors", "arches"),
     ("main.shared_schedule", "flowers"),
-    ("auth.", "rose"),
     ("notifications.", "rose"),
     ("couple.dashboard", "mehndi"),
     ("couple.project", "mehndi"),

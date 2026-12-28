@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{# The look of the log in and sign up pages: words and form on the left, our own pictures on the right.
+   A page that extends this fills: welcome_title, welcome_text, auth_form #}
+{% block main_class %}auth-page{% endblock %}
+{% macro picture(name, label, alt, star=false) -%}
+  <figure class="auth-photo auth-photo-{{ name }}">
+    <img src="{{ url_for('static', filename='img/' ~ name ~ '.jpg') }}" alt="{{ alt }}">
+    {% if label %}<figcaption>{% if star %}<span class="auth-star" aria-hidden="true">&#9733;</span> {% endif %}{{ label }}</figcaption>{% endif %}
+  </figure>
+{%- endmacro %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-left">
+    <p class="auth-hello">Welcome to {{ site_name }}</p>
+    <h1>{% block welcome_title %}Craft Your Dream Celebration{% endblock %}</h1>
+    <p class="auth-text">{% block welcome_text %}Bangladesh's wedding planning platform. From gaye holud to the grand reception, plan every detail with ease.{% endblock %}</p>
+    {% block auth_form %}{% endblock %}
+  </div>
+  <div class="auth-photos">
+    <div>
+      {{ picture("mehendi", "Verified vendors", "A mehendi tray with henna cones and flowers") }}
+      {{ picture("reception", "Venues", "Reception tables under white drapes and green garlands") }}
+    </div>
+    <div>
+      {{ picture("flowers", "Flowers and styling", "A bouquet of white lilies") }}
+      {{ picture("engagement", "Reviews from real bookings", "A diamond engagement ring", star=true) }}
+    </div>
+    <div>
+      {{ picture("holud", "Holud decor", "A yellow gaye holud stage") }}
+      {{ picture("stage", "Wedding stages", "A sofa in front of a green wall with the words Better together") }}
+    </div>
+  </div>
+</div>
+{% endblock %}

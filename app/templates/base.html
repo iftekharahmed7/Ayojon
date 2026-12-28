@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -94,7 +94,7 @@
   </div>
 </nav>
 
-<main id="main" class="container py-4">
+<main id="main" class="{% block main_class %}container py-4{% endblock %}">
   {% set banner = page_banner(request.endpoint) %}
   {% if banner %}<img class="page-banner no-print" src="{{ url_for('main.uploaded_file', filename=banner) }}" alt="">{% endif %}
   {% with messages = get_flashed_messages(with_categories=true) %}
